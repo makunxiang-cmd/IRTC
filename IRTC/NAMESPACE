@@ -4,7 +4,7 @@ importFrom(Rcpp, evalCpp)
 importFrom(stats, dnorm, pnorm, qnorm, rnorm, sd, var, weighted.mean,
            optim, optimize, terms, model.matrix, na.omit, aggregate,
            cov2cor, runif)
-importFrom(utils, packageDescription)
+importFrom(utils, packageDescription, flush.console)
 importFrom(methods, is)
 importFrom(MASS, ginv, mvrnorm)
 

@@ -16,7 +16,9 @@ Description: A streamlined, self-contained extraction of the marginal
     latent regression, multiple groups, and case weights. Derived from
     TAM (Robitzsch, Kiefer, Wu).
 License: GPL (>= 2)
-Imports: Rcpp, stats, utils, methods, graphics, MASS
+Depends: R (>= 3.5.0)
+Imports: Rcpp, stats, utils, methods, MASS
+Suggests: testthat (>= 3.0.0), mvtnorm, sfsmisc
 LinkingTo: Rcpp, RcppArmadillo
 Encoding: UTF-8
 NeedsCompilation: yes
