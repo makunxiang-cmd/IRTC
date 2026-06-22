@@ -6,7 +6,7 @@ irtc_mml_2pl_mstep_slope <- function (B_orig, B, B_obs, B.fixed, max.increment, 
             AXsi, xsi, theta, nnodes, maxK, itemwt, Msteps, ndim, convM,
             irtmodel, progress, est.slopegroups, E, basispar, se.B,
             equal.categ, B_acceleration, trim_increment="half", iter, eps=1E-10,
-            maxcat=NULL, use_rcpp=FALSE, use_rcpp_calc_prob=TRUE )
+            maxcat=NULL, use_rcpp=FALSE, use_rcpp_calc_prob=TRUE, n_threads=1L )
 {
     old_increment <- array( max.increment, dim=c(nitems, maxK, ndim) )
     xbar2 <- xxf <- xbar <- array(0, dim=c( nitems, maxK ) )
@@ -69,7 +69,7 @@ irtc_mml_2pl_mstep_slope <- function (B_orig, B, B_obs, B.fixed, max.increment, 
                             rprobs=as.vector(rprobs), items_temp=items.temp, theta=theta, dd=dd-1, LIT=LIT,
                             TP=TP, nitems=nitems, maxcat=maxcat, maxK=maxK, itemwt=itemwt, xxf_=xxf,
                             xbar_=xbar, xbar2_=xbar2, irtmodel=irtmodel, xtemp_=xtemp,
-                            items_conv=items.conv1 )
+                            items_conv=items.conv1, n_threads=n_threads )
             } else {
                 res <- irtc_mml_2pl_mstep_item_slopes_suffstat_R( rprobs=rprobs, maxK=maxK,
                             LIT=LIT, TP=TP, itemwt=itemwt, theta=theta, dd=dd, items.temp=items.temp,

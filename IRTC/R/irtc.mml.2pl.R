@@ -381,7 +381,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
                     est.slopegroups=est.slopegroups, E=E, basispar=basispar,
                     se.B=se.B, equal.categ=equal.categ, B_acceleration=B_acceleration,
                     trim_increment=trim_increment, iter=iter, maxcat=maxcat, use_rcpp=TRUE,
-                    use_rcpp_calc_prob=TRUE )
+                    use_rcpp_calc_prob=TRUE, n_threads=n_threads )
         B <- res$B
         se.B <- res$se.B
         basispar <- res$basispar
