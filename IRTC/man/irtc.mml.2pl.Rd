@@ -49,7 +49,7 @@ irtc.mml.2pl(resp, Y = NULL, group = NULL, irtmodel = "2PL",
 \item{variance.Npars}{Number of estimated parameters in a user-constrained covariance.}
 \item{item.elim}{Logical: eliminate items with empty response categories?}
 \item{verbose}{Logical: print estimation progress?}
-\item{control}{List of control arguments (e.g. \code{maxiter}, \code{conv}, \code{nodes}, \code{Msteps}).}
+\item{control}{List of control arguments (e.g. \code{maxiter}, \code{conv}, \code{nodes}, \code{Msteps}). Performance-related elements: \code{n_threads} (number of threads for the parallel E-step and slope M-step; default = all detected cores), \code{fast} (logical, default \code{FALSE}; when \code{TRUE} enables an approximate mode that prunes quadrature nodes of negligible prior weight for extra speed), and \code{fast_threshold} (the relative prior-density cutoff for pruning, default \code{1e-6}).}
 }
 \value{
 An object of class \code{irtc} (see \code{\link{irtc.mml}}) with, in addition,

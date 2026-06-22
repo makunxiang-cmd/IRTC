@@ -62,7 +62,7 @@ irtc.mml(resp, Y = NULL, group = NULL, irtmodel = "1PL",
 \item{variance.Npars}{The number of estimated parameters in a user-constrained covariance matrix.}
 \item{item.elim}{Logical: should items with no observed responses in a category be eliminated?}
 \item{verbose}{Logical: print progress during estimation?}
-\item{control}{A list of control arguments for the estimation (e.g. \code{maxiter}, \code{conv}, \code{snodes}, \code{nodes}).}
+\item{control}{A list of control arguments for the estimation (e.g. \code{maxiter}, \code{conv}, \code{snodes}, \code{nodes}). Performance-related elements: \code{n_threads} (threads for the parallel E-step; default = all detected cores), \code{fast} (logical, default \code{FALSE}; opt-in approximate mode that prunes negligible-weight quadrature nodes), and \code{fast_threshold} (pruning cutoff, default \code{1e-6}).}
 \item{object, x}{An object of class \code{irtc} as produced by \code{irtc.mml}.}
 \item{file}{An optional file name; if supplied, summary output is written there.}
 \item{\dots}{Further arguments passed to methods.}
