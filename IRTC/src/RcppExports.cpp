@@ -12,16 +12,17 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // irtc_calcfx
-SEXP irtc_calcfx(SEXP fx, SEXP rprobs, SEXP resp_ind_list, SEXP resp);
-RcppExport SEXP _IRTC_irtc_calcfx(SEXP fxSEXP, SEXP rprobsSEXP, SEXP resp_ind_listSEXP, SEXP respSEXP) {
+SEXP irtc_calcfx(SEXP sFx, SEXP sRprobs, SEXP sRespIndList, SEXP sResp, int n_threads);
+RcppExport SEXP _IRTC_irtc_calcfx(SEXP sFxSEXP, SEXP sRprobsSEXP, SEXP sRespIndListSEXP, SEXP sRespSEXP, SEXP n_threadsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type fx(fxSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type rprobs(rprobsSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type resp_ind_list(resp_ind_listSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type resp(respSEXP);
-    rcpp_result_gen = Rcpp::wrap(irtc_calcfx(fx, rprobs, resp_ind_list, resp));
+    Rcpp::traits::input_parameter< SEXP >::type sFx(sFxSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type sRprobs(sRprobsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type sRespIndList(sRespIndListSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type sResp(sRespSEXP);
+    Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(irtc_calcfx(sFx, sRprobs, sRespIndList, sResp, n_threads));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -245,7 +246,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_IRTC_irtc_calcfx", (DL_FUNC) &_IRTC_irtc_calcfx, 4},
+    {"_IRTC_irtc_calcfx", (DL_FUNC) &_IRTC_irtc_calcfx, 5},
     {"_IRTC_irtc_rcpp_calc_exp", (DL_FUNC) &_IRTC_irtc_rcpp_calc_exp, 10},
     {"_IRTC_irtc_rcpp_calc_exp_redefine_vector_na", (DL_FUNC) &_IRTC_irtc_rcpp_calc_exp_redefine_vector_na, 2},
     {"_IRTC_irtc_rcpp_calc_prob_subtract_max", (DL_FUNC) &_IRTC_irtc_rcpp_calc_prob_subtract_max, 4},
