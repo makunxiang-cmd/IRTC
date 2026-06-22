@@ -91,6 +91,8 @@ IRTC/
 - **CDM**:`tam.mml` 闭包对 CDM 的直接依赖很轻(主要是 `CDM::CDM_rmvnorm`,多元正态抽样)。将所需 CDM 辅助函数**内联**进 IRTC 的 `R/`(改为内部名,如 `irtc_rmvnorm`),从 `DESCRIPTION` **移除 CDM**。
 - **保留**:`Rcpp`、`RcppArmadillo`(C++ 核心计算无法去除)、以及 base/recommended 包(`stats`、`utils`、`methods`、`graphics`)。
 - 若反向裁剪后发现还有零星 CDM 调用,同样内联处理,目标是 **`DESCRIPTION` 无第三方建模包依赖**。
+- **(规划阶段补充)** TAM 用 `import(CDM)` 整体引入,`IRT.likelihood` / `IRT.posterior` / `IRT.irfprob` / `IRT.factor.scores` / `IRT.expectedCounts` 这些泛型实际定义在 CDM 中。为彻底去掉 CDM,IRTC 将**在本地定义这些泛型**(简单的 `UseMethod` 包装)并导出,对应 `*.irtc` 方法照常注册。
+- **(规划阶段补充)** 核心 `.cpp`(`calc_prob` / `calc_suff_stat` / `helper`)使用 `arma::`,因此 **RcppArmadillo 为必需依赖**,需在实现前安装。
 
 ---
 
