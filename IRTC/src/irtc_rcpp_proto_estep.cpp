@@ -29,6 +29,7 @@ static void estep_block(int p0, int p1,
     std::vector<double> L((size_t)D * Q);
     std::vector<double> marg((size_t)D * Q);
     std::vector<double> m2p((size_t)D * D);
+    std::vector<int> cc(D);
     for (int p = p0; p < p1; p++){
         // per-dim likelihood vectors
         for (long i = 0; i < (long)D*Q; i++) L[i] = 1.0;
@@ -44,15 +45,16 @@ static void estep_block(int p0, int p1,
         for (long i = 0; i < (long)D*D; i++) m2p[i] = 0.0;
         double norm = 0.0;
         for (long g = 0; g < TP; g++){
-            const int* coord = gridcoord + g*D;
+            // gridcoord is an R matrix (column-major): coord of dim d = gridcoord[g + d*TP]
+            for (int d = 0; d < D; d++) cc[d] = gridcoord[g + (long)d*TP];
             double jnt = gw[g];
-            for (int d = 0; d < D; d++) jnt *= L[(long)d*Q + coord[d]];
+            for (int d = 0; d < D; d++) jnt *= L[(long)d*Q + cc[d]];
             if (jnt == 0.0) continue;
             norm += jnt;
-            for (int d = 0; d < D; d++) marg[(long)d*Q + coord[d]] += jnt;
+            for (int d = 0; d < D; d++) marg[(long)d*Q + cc[d]] += jnt;
             for (int d = 0; d < D; d++){
-                double xd = xnode[coord[d]];
-                for (int e = d; e < D; e++) m2p[d*D + e] += jnt * xd * xnode[coord[e]];
+                double xd = xnode[cc[d]];
+                for (int e = d; e < D; e++) m2p[d*D + e] += jnt * xd * xnode[cc[e]];
             }
         }
         if (norm <= 0.0) continue;

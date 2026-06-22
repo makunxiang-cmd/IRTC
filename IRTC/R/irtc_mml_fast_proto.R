@@ -1,0 +1,122 @@
+## SP4 experimental dimension-factorized streaming EM (no latent regression,
+## no groups/weights). Estimates item params + correlated Sigma for a
+## simple-structure multidim 2PL/GPCM. NOT part of the public API.
+
+# GPCM category probabilities at nodes x for one item (slope a, thresholds bvec)
+irtc_proto_item_probs <- function(a, bvec, x, maxK) {
+  eta <- matrix(0, length(x), maxK)
+  for (k in 1:(maxK - 1)) eta[, k + 1] <- eta[, k] + a * (x - bvec[k])
+  P <- exp(eta - apply(eta, 1, max))
+  P / rowSums(P)
+}
+
+# one-dimensional GPCM M-step for one item via BFGS on the weighted log-likelihood;
+# nik is maxK x Q expected counts. (Cost is independent of N.)
+irtc_proto_mstep_item <- function(a, bvec, nik, x, maxK) {
+  tnik <- t(nik)                                  # Q x maxK
+  negll <- function(par) {
+    Pp <- irtc_proto_item_probs(par[1], par[-1], x, maxK)
+    -sum(tnik * log(pmax(Pp, 1e-300)))
+  }
+  fit <- tryCatch(
+    stats::optim(c(a, bvec), negll, method = "BFGS", control = list(maxit = 50)),
+    error = function(e) list(par = c(a, bvec)))
+  list(a = fit$par[1], bvec = sort(fit$par[-1]))
+}
+
+# multivariate normal density at grid rows, mean 0, covariance Sigma
+.mvn_density <- function(gridx, Sigma) {
+  D <- ncol(gridx)
+  R <- chol(Sigma)                                   # upper triangular
+  Si <- chol2inv(R)
+  logdet <- 2 * sum(log(diag(R)))
+  quad <- rowSums((gridx %*% Si) * gridx)
+  exp(-0.5 * (D * log(2 * pi) + logdet + quad))
+}
+
+# pack / unpack (a, b, Sigma) <-> parameter vector
+.pack <- function(a, b, Sigma) {
+  D <- ncol(Sigma)
+  c(a, as.vector(b), Sigma[upper.tri(Sigma, diag = TRUE)])
+}
+.unpack <- function(par, I, maxK, D) {
+  a <- par[1:I]
+  nb <- I * (maxK - 1)
+  b <- matrix(par[(I + 1):(I + nb)], I, maxK - 1)
+  vs <- par[(I + nb + 1):length(par)]
+  Sigma <- matrix(0, D, D)
+  Sigma[upper.tri(Sigma, diag = TRUE)] <- vs
+  Sigma[lower.tri(Sigma)] <- t(Sigma)[lower.tri(Sigma)]
+  list(a = a, b = b, Sigma = Sigma)
+}
+
+# one SQUAREM acceleration step; emf(par) -> list(par=, deviance=)
+.squarem_step <- function(par, emf) {
+  r1 <- emf(par);  p1 <- r1$par
+  r2 <- emf(p1);   p2 <- r2$par
+  rr <- p1 - par;  vv <- (p2 - p1) - rr
+  sv <- sum(vv^2)
+  if (!is.finite(sv) || sv < 1e-12) return(r2)
+  alpha <- -sqrt(sum(rr^2) / sv)
+  if (alpha > -1) alpha <- -1                      # steplength stabilization
+  pnew <- par - 2 * alpha * rr + alpha^2 * vv
+  rn <- tryCatch(emf(pnew), error = function(e) NULL)
+  if (is.null(rn) || !all(is.finite(rn$par)) || rn$deviance > r2$deviance) return(r2)
+  rn
+}
+
+irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
+        nodes = seq(-5, 5, length.out = Q),
+        n_threads = parallel::detectCores(), maxiter = 50L, conv = 1e-3,
+        squarem = TRUE, adaptive = FALSE, adaptive_threshold = 1e-6,
+        verbose = FALSE) {
+  storage.mode(resp) <- "integer"
+  N <- nrow(resp); I <- ncol(resp); D <- max(dim_of)
+  x <- nodes; Q <- length(x)
+  gridcoord <- as.matrix(do.call(expand.grid, rep(list(0:(Q - 1L)), D)))
+  storage.mode(gridcoord) <- "integer"
+  gridx <- matrix(x[gridcoord + 1L], nrow(gridcoord), D)
+  dimj0 <- as.integer(dim_of - 1L)
+
+  a <- rep(1, I)
+  b <- matrix(rep(if (maxK == 2) 0 else seq(-1, 1, length.out = maxK - 1), each = I),
+              I, maxK - 1)
+  Sigma <- diag(D)
+
+  em_update <- function(par) {
+    z <- .unpack(par, I, maxK, D); a <- z$a; b <- z$b; Sigma <- z$Sigma
+    gw <- .mvn_density(gridx, Sigma)
+    if (adaptive) { keep <- gw >= adaptive_threshold * max(gw) } else keep <- TRUE
+    probs <- numeric(I * maxK * Q)
+    for (j in 1:I) {
+      Pj <- irtc_proto_item_probs(a[j], b[j, ], x, maxK)
+      for (cc in 1:maxK) probs[((j - 1) * maxK + (cc - 1)) * Q + 1:Q] <- Pj[, cc]
+    }
+    gc_use <- if (isTRUE(keep)) gridcoord else gridcoord[keep, , drop = FALSE]
+    gw_use <- if (isTRUE(keep)) gw else gw[keep]
+    E <- irtc_rcpp_proto_estep(resp, dimj0, probs, gc_use, gw_use, x,
+                               as.integer(Q), as.integer(maxK), as.integer(n_threads))
+    nik <- array(E$nik, c(Q, maxK, I))
+    for (j in 1:I) {
+      m <- irtc_proto_mstep_item(a[j], b[j, ], t(nik[, , j]), x, maxK)
+      a[j] <- m$a; b[j, ] <- m$bvec
+    }
+    M2 <- matrix(E$M2, D, D, byrow = TRUE)         # kernel writes row-major d*D+e
+    M2[lower.tri(M2)] <- t(M2)[lower.tri(M2)]
+    Sigma <- M2 / E$wsum
+    Sigma <- stats::cov2cor(Sigma)                 # identify scale: diag = 1
+    list(par = .pack(a, b, Sigma), deviance = E$deviance)
+  }
+
+  par <- .pack(a, b, Sigma); dev_old <- Inf; it <- 0L
+  for (iter in 1:maxiter) {
+    it <- iter
+    res <- if (squarem) .squarem_step(par, em_update) else em_update(par)
+    par <- res$par; dev <- res$deviance
+    if (verbose) cat(sprintf("iter %d  dev=%.3f\n", iter, dev))
+    if (is.finite(dev_old) && abs(dev_old - dev) < conv) break
+    dev_old <- dev
+  }
+  z <- .unpack(par, I, maxK, D)
+  list(a = z$a, b = z$b, Sigma = z$Sigma, deviance = dev, iter = it)
+}
