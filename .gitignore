@@ -1,0 +1,8 @@
+.DS_Store
+*.Rproj.user
+.Rhistory
+.RData
+IRTC.Rcheck/
+*.tar.gz
+src/*.o
+src/*.so
