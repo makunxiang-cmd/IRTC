@@ -234,6 +234,25 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// irtc_rcpp_proto_estep
+Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj, NumericVector probs, IntegerMatrix gridcoord, NumericVector gw, NumericVector xnode, int Q, int maxK, int n_threads);
+RcppExport SEXP _IRTC_irtc_rcpp_proto_estep(SEXP respSEXP, SEXP dimjSEXP, SEXP probsSEXP, SEXP gridcoordSEXP, SEXP gwSEXP, SEXP xnodeSEXP, SEXP QSEXP, SEXP maxKSEXP, SEXP n_threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerMatrix >::type resp(respSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type dimj(dimjSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type probs(probsSEXP);
+    Rcpp::traits::input_parameter< IntegerMatrix >::type gridcoord(gridcoordSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type gw(gwSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type xnode(xnodeSEXP);
+    Rcpp::traits::input_parameter< int >::type Q(QSEXP);
+    Rcpp::traits::input_parameter< int >::type maxK(maxKSEXP);
+    Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(irtc_rcpp_proto_estep(resp, dimj, probs, gridcoord, gw, xnode, Q, maxK, n_threads));
+    return rcpp_result_gen;
+END_RCPP
+}
 // irtc_rcpp_rowCumsums
 Rcpp::NumericMatrix irtc_rcpp_rowCumsums(Rcpp::NumericMatrix input);
 RcppExport SEXP _IRTC_irtc_rcpp_rowCumsums(SEXP inputSEXP) {
@@ -262,6 +281,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_IRTC_irtc_rcpp_mml_maxcat", (DL_FUNC) &_IRTC_irtc_rcpp_mml_maxcat, 2},
     {"_IRTC_irtc_rcpp_prior_normal_density_unequal_means", (DL_FUNC) &_IRTC_irtc_rcpp_prior_normal_density_unequal_means, 4},
     {"_IRTC_irtc_rcpp_prior_normal_density_equal_means", (DL_FUNC) &_IRTC_irtc_rcpp_prior_normal_density_equal_means, 4},
+    {"_IRTC_irtc_rcpp_proto_estep", (DL_FUNC) &_IRTC_irtc_rcpp_proto_estep, 9},
     {"_IRTC_irtc_rcpp_rowCumsums", (DL_FUNC) &_IRTC_irtc_rcpp_rowCumsums, 1},
     {NULL, NULL, 0}
 };

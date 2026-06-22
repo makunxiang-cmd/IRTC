@@ -1,0 +1,113 @@
+// SP4 dimension-factorized streaming E-step kernel (experimental).
+// For each person in a block: per-dim likelihoods L_d (length Q), then a pass
+// over the Q^D grid forming the joint, scattering to D marginal posteriors and
+// the cross-dim second moments, and accumulating expected counts + deviance.
+// Memory: only per-thread accumulators + per-person length-Q*D scratch.
+#include <Rcpp.h>
+#include <thread>
+#include <vector>
+#include <cmath>
+#include <algorithm>
+using namespace Rcpp;
+
+struct Accum {                       // per-thread accumulators
+    std::vector<double> nik;         // I*maxK*Q expected counts
+    std::vector<double> M2;          // D*D second moments of theta
+    double dev;                      // sum of -2*log(normalizer)
+    double wsum;                     // sum of person weights
+};
+
+static void estep_block(int p0, int p1,
+        const int* resp, int N, int I, int D, int Q, int maxK, long TP,
+        const int* dimj,             // length I, 0-based dimension per item
+        const double* probs,         // I*maxK*Q  (item,cat,node)
+        const int* gridcoord,        // TP*D, 0-based node index per grid point per dim
+        const double* gw,            // length TP, Gaussian grid weights
+        const double* xnode,         // length Q, node coordinates
+        Accum& acc)
+{
+    std::vector<double> L((size_t)D * Q);
+    std::vector<double> marg((size_t)D * Q);
+    std::vector<double> m2p((size_t)D * D);
+    for (int p = p0; p < p1; p++){
+        // per-dim likelihood vectors
+        for (long i = 0; i < (long)D*Q; i++) L[i] = 1.0;
+        for (int j = 0; j < I; j++){
+            int d = dimj[j];
+            int c = resp[p + (long)j*N];
+            const double* pj = probs + ((long)j*maxK + c)*Q;
+            double* Ld = &L[(long)d*Q];
+            for (int q = 0; q < Q; q++) Ld[q] *= pj[q];
+        }
+        // grid pass: joint, normalizer, marginals, person-local M2
+        for (long i = 0; i < (long)D*Q; i++) marg[i] = 0.0;
+        for (long i = 0; i < (long)D*D; i++) m2p[i] = 0.0;
+        double norm = 0.0;
+        for (long g = 0; g < TP; g++){
+            const int* coord = gridcoord + g*D;
+            double jnt = gw[g];
+            for (int d = 0; d < D; d++) jnt *= L[(long)d*Q + coord[d]];
+            if (jnt == 0.0) continue;
+            norm += jnt;
+            for (int d = 0; d < D; d++) marg[(long)d*Q + coord[d]] += jnt;
+            for (int d = 0; d < D; d++){
+                double xd = xnode[coord[d]];
+                for (int e = d; e < D; e++) m2p[d*D + e] += jnt * xd * xnode[coord[e]];
+            }
+        }
+        if (norm <= 0.0) continue;
+        double inv = 1.0 / norm;
+        for (long i = 0; i < (long)D*Q; i++) marg[i] *= inv;
+        for (int d = 0; d < D; d++)
+            for (int e = d; e < D; e++) acc.M2[d*D + e] += m2p[d*D + e] * inv;
+        acc.dev += -2.0 * std::log(norm);
+        acc.wsum += 1.0;
+        // expected counts: item j (dim d), observed category c gets the dim-d marginal
+        for (int j = 0; j < I; j++){
+            int d = dimj[j];
+            int c = resp[p + (long)j*N];
+            const double* md = &marg[(long)d*Q];
+            double* nik = &acc.nik[((long)j*maxK + c)*Q];
+            for (int q = 0; q < Q; q++) nik[q] += md[q];
+        }
+    }
+}
+
+// [[Rcpp::export]]
+Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj,
+        NumericVector probs, IntegerMatrix gridcoord, NumericVector gw,
+        NumericVector xnode, int Q, int maxK, int n_threads=1)
+{
+    int N = resp.nrow(), I = resp.ncol(), D = gridcoord.ncol();
+    long TP = gridcoord.nrow();
+    int nt = n_threads < 1 ? 1 : n_threads;
+    if (nt > N) nt = N;
+    std::vector<Accum> accs(nt);
+    for (auto& a : accs){
+        a.nik.assign((size_t)I*maxK*Q, 0.0);
+        a.M2.assign((size_t)D*D, 0.0);
+        a.dev = 0.0; a.wsum = 0.0;
+    }
+    const int* presp = resp.begin();
+    std::vector<std::thread> pool;
+    int per = (N + nt - 1)/nt;
+    for (int t = 0; t < nt; t++){
+        int p0 = t*per, p1 = std::min(N, p0+per);
+        if (p0 >= p1) break;
+        pool.emplace_back(estep_block, p0, p1, presp, N, I, D, Q, maxK, TP,
+            dimj.begin(), probs.begin(), gridcoord.begin(), gw.begin(), xnode.begin(),
+            std::ref(accs[t]));
+    }
+    for (auto& th : pool) th.join();
+
+    NumericVector nik((R_xlen_t)I*maxK*Q);
+    NumericVector M2((R_xlen_t)D*D);
+    double dev=0, wsum=0;
+    for (auto& a : accs){
+        for (size_t i=0;i<a.nik.size();i++) nik[i]+=a.nik[i];
+        for (size_t i=0;i<a.M2.size();i++) M2[i]+=a.M2[i];
+        dev += a.dev; wsum += a.wsum;
+    }
+    return List::create(_["nik"]=nik, _["M2"]=M2, _["deviance"]=dev, _["wsum"]=wsum,
+                        _["dims"]=IntegerVector::create(I,maxK,Q,D));
+}
