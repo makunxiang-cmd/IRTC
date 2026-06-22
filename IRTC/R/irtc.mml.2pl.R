@@ -1,7 +1,7 @@
-## File Name: tam.mml.2pl.R
-## File Version: 9.593
+## File Name: irtc.mml.2pl.R
+## Derived from TAM::tam.mml.2pl (File Version 9.593)
 
-tam.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
+irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
                  formulaY=NULL, dataY=NULL,
                  ndim=1, pid=NULL,
                  xsi.fixed=NULL,  xsi.inits=NULL,
@@ -579,7 +579,7 @@ tam.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
                "iter"=iter,
                 "printxsi"=printxsi, "YSD"=YSD, CALL=CALL,
                 latreg_stand=latreg_stand )
-  class(res) <- "tam.mml"
+  class(res) <- "irtc"
   return(res)
 }
 
