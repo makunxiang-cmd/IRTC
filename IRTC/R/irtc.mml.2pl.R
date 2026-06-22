@@ -584,5 +584,5 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
 }
 
 
-# tam.mml.output <- function(){
+# irtc.mml.output <- function(){
 #     }

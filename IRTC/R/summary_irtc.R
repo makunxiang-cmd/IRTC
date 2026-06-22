@@ -1,15 +1,15 @@
-## File Name: summary.tam.R
+## File Name: summary_irtc.R
 ## File Version: 9.587
 
-#****** summary for tam object
+#****** summary for irtc object
 summary_irtc <- function( object, file=NULL, ...)
 {
     irtc_osink(file=file)
 
     latreg <- FALSE
-    if ( inherits(object,"tam.latreg") ){
+    if ( inherits(object,"irtc.latreg") ){
         latreg <- TRUE
-        object$irtmodel <- "tam.latreg"
+        object$irtmodel <- "irtc.latreg"
     }
 
     sdisplay <- irtc_summary_display()

@@ -1,4 +1,4 @@
-## File Name: print.tam.R
+## File Name: print_irtc.R
 ## File Version: 9.11
 
 ##############################################

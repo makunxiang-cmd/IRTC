@@ -1,4 +1,4 @@
-## Self-contained replacements for the few CDM helpers used by tam.mml.
+## Self-contained replacements for the few helpers.
 ## These remove the dependency on the CDM package.
 
 # Multivariate normal sampler (drop-in for irtc_rmvnorm)

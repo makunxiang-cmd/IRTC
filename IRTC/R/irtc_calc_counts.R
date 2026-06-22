@@ -36,6 +36,3 @@ irtc_calc_counts <- function( resp, theta, resp.ind,
     return(res)
 }
 #####################################
-
-tam.calc.counts <- irtc_calc_counts
-.tam.calc.counts <- irtc_calc_counts

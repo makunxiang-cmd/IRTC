@@ -1,8 +1,8 @@
-## File Name: logLik_tam.R
+## File Name: logLik_irtc.R
 ## File Version: 9.05
 
 
-#-- log-likelihood function tam.mml
+#-- log-likelihood function irtc.mml
 logLik_irtc <- function (object, ...)
 {
     # extract log-likelihood

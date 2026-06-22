@@ -1,8 +1,8 @@
-## File Name: anova.tam.R
+## File Name: anova_irtc.R
 ## File Version: 9.133
 
 
-#-- Likelihood ratio test for tam objects
+#-- Likelihood ratio test for irtc objects
 #-- Function is copied from the CDM package
 anova_irtc <- function( object, ... )
 {
