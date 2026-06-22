@@ -1,0 +1,18 @@
+useDynLib(IRTC, .registration=TRUE)
+
+importFrom(Rcpp, evalCpp)
+importFrom(stats, dnorm, pnorm, qnorm, rnorm, sd, var, weighted.mean,
+           optim, optimize, terms, model.matrix, na.omit, aggregate,
+           cov2cor, runif)
+importFrom(utils, packageDescription)
+importFrom(graphics, plot)
+importFrom(methods, is)
+importFrom(MASS, ginv, mvrnorm)
+
+export(tam.mml)
+
+S3method(summary, tam)
+S3method(print, tam)
+S3method(plot, tam)
+S3method(logLik, tam)
+S3method(anova, tam)
