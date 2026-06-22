@@ -25,7 +25,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
     disp <- "....................................................\n"
     increment.factor <- progress <- nodes <- snodes <- ridge <- xsi.start0 <- QMC <- NULL
     maxiter <- conv <- convD <- min.variance <- max.increment <- Msteps <- convM <- NULL
-    R <- trim_increment <- n_threads <- NULL
+    R <- trim_increment <- n_threads <- fast <- fast_threshold <- NULL
     fac.oldxsi <- acceleration <- NULL
 
     #**** handle verbose argument
@@ -322,7 +322,8 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
         res.hwt <- irtc_calc_posterior( rprobs=rprobs, gwt=gwt, resp=resp, nitems=nitems,
                         resp.ind.list=resp.ind.list, normalization=TRUE,
                         thetasamp.density=thetasamp.density, snodes=snodes,
-                        resp.ind=resp.ind, avoid.zerosum=TRUE, n_threads=n_threads )
+                        resp.ind=resp.ind, avoid.zerosum=TRUE, n_threads=n_threads,
+                        fast=fast, fast_threshold=fast_threshold )
         hwt <- res.hwt$hwt
 # cat("posterior v2") ; a1 <- Sys.time(); print(a1-a0) ; a0 <- a1
 

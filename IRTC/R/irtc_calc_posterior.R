@@ -5,7 +5,8 @@
 irtc_calc_posterior <- function(rprobs, gwt, resp, nitems,
             resp.ind.list, normalization=TRUE,
             thetasamp.density=NULL, snodes=0, resp.ind=NULL,
-            avoid.zerosum=FALSE, logprobs=FALSE, n_threads=1L )
+            avoid.zerosum=FALSE, logprobs=FALSE, n_threads=1L,
+            fast=FALSE, fast_threshold=1e-6 )
 {
 a0 <- Sys.time()
     fx <- gwt
@@ -22,7 +23,21 @@ a0 <- Sys.time()
     nstud <- nrow(fx)
     storage.mode(resp) <- "integer"
 #cat("start calcfx") ; a1 <- Sys.time(); print(a1-a0) ; a0 <- a1
-    fx <- irtc_calcfx(fx, rprobs, resp.ind.list, resp, n_threads)
+    #--- fast (approximate) mode: prune quadrature nodes of negligible prior weight
+    keep <- NULL
+    if ( fast && snodes==0 ){
+        w <- colSums(gwt)
+        keep <- which( w >= fast_threshold * max(w) )
+        if ( length(keep) == ncol(gwt) ){ keep <- NULL }
+    }
+    if ( is.null(keep) ){
+        fx <- irtc_calcfx(fx, rprobs, resp.ind.list, resp, n_threads)
+    } else {
+        fx_k <- irtc_calcfx(fx[, keep, drop=FALSE], rprobs[,, keep, drop=FALSE],
+                            resp.ind.list, resp, n_threads)
+        fx <- matrix(0, nrow=nstud, ncol=ncol(gwt))
+        fx[, keep] <- fx_k
+    }
     if (avoid.zerosum ){
         fxs <- rowSums( fx )
         m1 <- max( min( fxs[ fxs > 0 ], na.rm=TRUE), 1E-200 ) / 1E3 / ncol(fx)
