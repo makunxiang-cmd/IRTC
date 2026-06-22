@@ -45,6 +45,10 @@ tam_rcpp_interval_index <- function(MATR, RN) {
     .Call(`_IRTC_tam_rcpp_interval_index`, MATR, RN)
 }
 
+tam_rcpp_mml_2pl_mstep_item_slopes_suffstat <- function(rprobs, items_temp, theta, dd, LIT, TP, nitems, maxcat, maxK, itemwt, xxf_, xbar_, xbar2_, irtmodel, xtemp_, items_conv) {
+    .Call(`_IRTC_tam_rcpp_mml_2pl_mstep_item_slopes_suffstat`, rprobs, items_temp, theta, dd, LIT, TP, nitems, maxcat, maxK, itemwt, xxf_, xbar_, xbar2_, irtmodel, xtemp_, items_conv)
+}
+
 tam_rcpp_mml_maxcat <- function(A, dimA) {
     .Call(`_IRTC_tam_rcpp_mml_maxcat`, A, dimA)
 }

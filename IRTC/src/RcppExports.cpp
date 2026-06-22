@@ -166,6 +166,32 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// tam_rcpp_mml_2pl_mstep_item_slopes_suffstat
+Rcpp::List tam_rcpp_mml_2pl_mstep_item_slopes_suffstat(Rcpp::NumericVector rprobs, Rcpp::IntegerVector items_temp, Rcpp::NumericMatrix theta, int dd, int LIT, int TP, int nitems, Rcpp::IntegerVector maxcat, int maxK, Rcpp::NumericMatrix itemwt, Rcpp::NumericMatrix xxf_, Rcpp::NumericMatrix xbar_, Rcpp::NumericMatrix xbar2_, Rcpp::CharacterVector irtmodel, Rcpp::NumericMatrix xtemp_, Rcpp::IntegerVector items_conv);
+RcppExport SEXP _IRTC_tam_rcpp_mml_2pl_mstep_item_slopes_suffstat(SEXP rprobsSEXP, SEXP items_tempSEXP, SEXP thetaSEXP, SEXP ddSEXP, SEXP LITSEXP, SEXP TPSEXP, SEXP nitemsSEXP, SEXP maxcatSEXP, SEXP maxKSEXP, SEXP itemwtSEXP, SEXP xxf_SEXP, SEXP xbar_SEXP, SEXP xbar2_SEXP, SEXP irtmodelSEXP, SEXP xtemp_SEXP, SEXP items_convSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type rprobs(rprobsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type items_temp(items_tempSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< int >::type dd(ddSEXP);
+    Rcpp::traits::input_parameter< int >::type LIT(LITSEXP);
+    Rcpp::traits::input_parameter< int >::type TP(TPSEXP);
+    Rcpp::traits::input_parameter< int >::type nitems(nitemsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type maxcat(maxcatSEXP);
+    Rcpp::traits::input_parameter< int >::type maxK(maxKSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type itemwt(itemwtSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type xxf_(xxf_SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type xbar_(xbar_SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type xbar2_(xbar2_SEXP);
+    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type irtmodel(irtmodelSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type xtemp_(xtemp_SEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type items_conv(items_convSEXP);
+    rcpp_result_gen = Rcpp::wrap(tam_rcpp_mml_2pl_mstep_item_slopes_suffstat(rprobs, items_temp, theta, dd, LIT, TP, nitems, maxcat, maxK, itemwt, xxf_, xbar_, xbar2_, irtmodel, xtemp_, items_conv));
+    return rcpp_result_gen;
+END_RCPP
+}
 // tam_rcpp_mml_maxcat
 Rcpp::IntegerVector tam_rcpp_mml_maxcat(Rcpp::NumericVector A, Rcpp::IntegerVector dimA);
 RcppExport SEXP _IRTC_tam_rcpp_mml_maxcat(SEXP ASEXP, SEXP dimASEXP) {
@@ -230,6 +256,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_IRTC_tam_rcpp_calc_suff_stat", (DL_FUNC) &_IRTC_tam_rcpp_calc_suff_stat, 6},
     {"_IRTC_tam_rcpp_theta_sq", (DL_FUNC) &_IRTC_tam_rcpp_theta_sq, 1},
     {"_IRTC_tam_rcpp_interval_index", (DL_FUNC) &_IRTC_tam_rcpp_interval_index, 2},
+    {"_IRTC_tam_rcpp_mml_2pl_mstep_item_slopes_suffstat", (DL_FUNC) &_IRTC_tam_rcpp_mml_2pl_mstep_item_slopes_suffstat, 16},
     {"_IRTC_tam_rcpp_mml_maxcat", (DL_FUNC) &_IRTC_tam_rcpp_mml_maxcat, 2},
     {"_IRTC_tam_rcpp_prior_normal_density_unequal_means", (DL_FUNC) &_IRTC_tam_rcpp_prior_normal_density_unequal_means, 4},
     {"_IRTC_tam_rcpp_prior_normal_density_equal_means", (DL_FUNC) &_IRTC_tam_rcpp_prior_normal_density_equal_means, 4},
