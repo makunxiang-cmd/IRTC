@@ -23,7 +23,7 @@ a0 <- Sys.time()
     storage.mode(resp) <- "integer"
     fx0 <- fx
 #cat("start calcfx") ; a1 <- Sys.time(); print(a1-a0) ; a0 <- a1
-    fx <- .Call('_TAM_calcfx', PACKAGE='TAM', fx, rprobs, resp.ind.list, resp)
+    fx <- tam_calcfx(fx, rprobs, resp.ind.list, resp)
     if (avoid.zerosum ){
         fxs <- rowSums( fx )
         m1 <- max( min( fxs[ fxs > 0 ], na.rm=TRUE), 1E-200 ) / 1E3 / ncol(fx)

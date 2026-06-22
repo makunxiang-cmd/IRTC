@@ -8,5 +8,5 @@ require_namespace_msg <- function(pkg)
     #         to work. Please install it." ), call.=FALSE)
     # }
     #--- use function from CDM package
-    CDM::CDM_require_namespace(pkg=pkg)
+    CDM_require_namespace(pkg=pkg)
 }
