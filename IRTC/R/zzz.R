@@ -6,20 +6,20 @@
 
 #------------------------------.onLoad-------------------------------
 #.onLoad <- function(...){
-#  d <- packageDescription("TAM")
+#  d <- packageDescription("IRTC")
 #  cat("\n............................\n")
 #  packageStartupMessage(paste(d$Package," ", d$Version," (",d$Date,")",sep=""))
 #  cat("............................\n")
 #  return()
 #}
-version <- function(pkg="TAM"){
+version <- function(pkg="IRTC"){
     lib <- dirname(system.file(package=pkg))
     d <- utils::packageDescription(pkg)
     return(paste(d$Package,d$Version,d$Date,lib))
 }
 # on attach TAM
 .onAttach <- function(libname,pkgname){
-    d <- utils::packageDescription("TAM")
+    d <- utils::packageDescription("IRTC")
     packageStartupMessage(  # "::...........................::\n",
             paste0("* ", d$Package," ", d$Version," (",d$Date,")" ) )
 }

@@ -4,7 +4,8 @@ Title: Marginal Maximum Likelihood Estimation for Item Response Models
 Version: 0.1.0
 Date: 2026-06-22
 Authors@R: c(
-    person("Alexander", "Robitzsch", role = "aut",
+    person("Alexander", "Robitzsch", role = c("aut", "cre"),
+           email = "robitzsch@ipn.uni-kiel.de",
            comment = c(ORCID = "0000-0002-8226-3132")),
     person("Thomas", "Kiefer", role = "aut"),
     person("Margaret", "Wu", role = "aut"))
