@@ -21,7 +21,6 @@ a0 <- Sys.time()
 # cat("vor calcfx") ; a1 <- Sys.time(); print(a1-a0) ; a0 <- a1
     nstud <- nrow(fx)
     storage.mode(resp) <- "integer"
-    fx0 <- fx
 #cat("start calcfx") ; a1 <- Sys.time(); print(a1-a0) ; a0 <- a1
     fx <- irtc_calcfx(fx, rprobs, resp.ind.list, resp, n_threads)
     if (avoid.zerosum ){
