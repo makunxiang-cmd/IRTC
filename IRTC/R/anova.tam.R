@@ -49,6 +49,7 @@ anova.tam <- function( object, ... )
 }
 
 anova.tam.mml <- anova.tam
+anova.irtc <- anova.tam
 anova.tam.mml.3pl <- anova.tam.mml
 anova.tamaan <- anova.tam.mml
 anova.tam.latreg <- anova.tam

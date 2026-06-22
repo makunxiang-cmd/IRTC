@@ -16,6 +16,7 @@ logLik.tam <- function (object, ...)
 }
 
 logLik.tam.mml <- logLik.tam
+logLik.irtc <- logLik.tam
 logLik.tamaan <- logLik.tam
 logLik.tam.mml.3pl <- logLik.tam
 logLik.tam.latreg <- logLik.tam

@@ -6,7 +6,7 @@
 print_tam <- function( x, ...)
 {
     object <- x
-    cat( tam_packageinfo("TAM"), "\n" )
+    cat( tam_packageinfo("IRTC"), "\n" )
     # print Call
     tam_print_call(object$CALL)
 
@@ -23,6 +23,7 @@ print_tam <- function( x, ...)
 #########################################################################
 
 print.tam.mml <- print_tam
+print.irtc <- print_tam
 # print.tam.mml.2pl <- print_tam
 print.tam.mml.3pl <- print_tam
 # print.tam.mml.mfr <- print_tam

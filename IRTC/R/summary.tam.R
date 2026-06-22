@@ -16,7 +16,7 @@ summary.tam <- function( object, file=NULL, ...)
     cat(sdisplay)
 
     #--- package and R session
-    tam_print_package_rsession(pack="TAM")
+    tam_print_package_rsession(pack="IRTC")
     #--- computation time
     tam_print_computation_time(object=object)
 
@@ -180,6 +180,7 @@ summary.tam <- function( object, file=NULL, ...)
 #*******************************************************
 
 summary.tam.mml <- summary.tam
+summary.irtc <- summary.tam
 summary.tam.2pl <- summary.tam
 summary.tam.mfr <- summary.tam
 summary.tam.latreg <- summary.tam

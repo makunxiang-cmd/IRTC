@@ -5,14 +5,12 @@ importFrom(stats, dnorm, pnorm, qnorm, rnorm, sd, var, weighted.mean,
            optim, optimize, terms, model.matrix, na.omit, aggregate,
            cov2cor, runif)
 importFrom(utils, packageDescription)
-importFrom(graphics, plot)
 importFrom(methods, is)
 importFrom(MASS, ginv, mvrnorm)
 
-export(tam.mml)
+export(irtc.mml)
 
-S3method(summary, tam)
-S3method(print, tam)
-S3method(plot, tam)
-S3method(logLik, tam)
-S3method(anova, tam)
+S3method(summary, irtc)
+S3method(print, irtc)
+S3method(logLik, irtc)
+S3method(anova, irtc)

@@ -1,7 +1,7 @@
-## File Name: tam.mml.R
-## File Version: 9.863
+## File Name: irtc.mml.R
+## Derived from TAM::tam.mml (File Version 9.863)
 
-tam.mml <- function( resp, Y=NULL, group=NULL,  irtmodel="1PL",
+irtc.mml <- function( resp, Y=NULL, group=NULL,  irtmodel="1PL",
             formulaY=NULL, dataY=NULL,
             ndim=1, pid=NULL,
             xsi.fixed=NULL,  xsi.inits=NULL,
@@ -530,7 +530,7 @@ tam.mml <- function( resp, Y=NULL, group=NULL,  irtmodel="1PL",
                  "printxsi"=printxsi,
                  "YSD"=YSD, CALL=CALL, latreg_stand=latreg_stand,
                  prior_list_xsi=prior_list_xsi, penalty_xsi=penalty_xsi)
-    class(res) <- "tam.mml"
+    class(res) <- "irtc"
     return(res)
 }
 
