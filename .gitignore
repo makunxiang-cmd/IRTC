@@ -6,3 +6,6 @@ IRTC.Rcheck/
 *.tar.gz
 src/*.o
 src/*.so
+
+# Upstream TAM source (reference only, not part of the IRTC package)
+TAM-master/
