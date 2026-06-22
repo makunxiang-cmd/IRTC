@@ -20,7 +20,7 @@ summary_irtc <- function( object, file=NULL, ...)
     #--- computation time
     irtc_print_computation_time(object=object)
 
-    cat("Multidimensional Item Response Model in TAM \n\n")
+    cat("Multidimensional Item Response Model in IRTC \n\n")
     irtmodel <- object$irtmodel
     cat("IRT Model:", irtmodel )
 

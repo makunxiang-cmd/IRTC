@@ -17,7 +17,7 @@ version <- function(pkg="IRTC"){
     d <- utils::packageDescription(pkg)
     return(paste(d$Package,d$Version,d$Date,lib))
 }
-# on attach TAM
+# on attach IRTC
 .onAttach <- function(libname,pkgname){
     d <- utils::packageDescription("IRTC")
     packageStartupMessage(  # "::...........................::\n",

@@ -53,4 +53,4 @@ irtc_itempartable <- function( resp, maxK, AXsi, B, ndim,
 }
 
 
-.TAM.itempartable <- irtc_itempartable
+.IRTC.itempartable <- irtc_itempartable

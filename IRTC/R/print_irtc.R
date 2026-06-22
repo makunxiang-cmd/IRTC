@@ -2,7 +2,7 @@
 ## File Version: 9.11
 
 ##############################################
-# print method for TAM
+# print method for IRTC
 print_irtc <- function( x, ...)
 {
     object <- x
@@ -10,7 +10,7 @@ print_irtc <- function( x, ...)
     # print Call
     irtc_print_call(object$CALL)
 
-    cat("Multidimensional Item Response Model in TAM \n")
+    cat("Multidimensional Item Response Model in IRTC \n")
 
     cat( "\nDeviance=", round( object$deviance, 2 ), " | " )
     cat( "Log Likelihood=", round( -object$deviance/2, 2 ), "\n" )

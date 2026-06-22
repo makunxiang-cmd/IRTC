@@ -1,7 +1,7 @@
 ## File Name: irtc_ginv.R
 ## File Version: 0.06
 
-# covariance stabilization in TAM using generalized inverse,
+# covariance stabilization in IRTC using generalized inverse,
 # see also ginv function from MASS package
 irtc_ginv <- function(x, eps=.05)
 {

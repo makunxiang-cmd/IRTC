@@ -4,10 +4,10 @@
 
 #include <Rcpp.h>
 
-extern "C" SEXP _TAM_calcfx(SEXP sFx, SEXP sRprobs, SEXP sRespIndList, SEXP sResp);
+extern "C" SEXP irtc_calcfx_c(SEXP sFx, SEXP sRprobs, SEXP sRespIndList, SEXP sResp);
 
 // [[Rcpp::export]]
 SEXP irtc_calcfx(SEXP fx, SEXP rprobs, SEXP resp_ind_list, SEXP resp)
 {
-    return _TAM_calcfx(fx, rprobs, resp_ind_list, resp);
+    return irtc_calcfx_c(fx, rprobs, resp_ind_list, resp);
 }

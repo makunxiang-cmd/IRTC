@@ -11,6 +11,20 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// irtc_calcfx
+SEXP irtc_calcfx(SEXP fx, SEXP rprobs, SEXP resp_ind_list, SEXP resp);
+RcppExport SEXP _IRTC_irtc_calcfx(SEXP fxSEXP, SEXP rprobsSEXP, SEXP resp_ind_listSEXP, SEXP respSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type fx(fxSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type rprobs(rprobsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type resp_ind_list(resp_ind_listSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type resp(respSEXP);
+    rcpp_result_gen = Rcpp::wrap(irtc_calcfx(fx, rprobs, resp_ind_list, resp));
+    return rcpp_result_gen;
+END_RCPP
+}
 // irtc_rcpp_calc_exp
 Rcpp::List irtc_rcpp_calc_exp(int NP, Rcpp::NumericVector rprobs, Rcpp::NumericVector A, Rcpp::NumericMatrix INDEXIPNO, Rcpp::NumericVector INDEXIPLIST2, Rcpp::NumericVector ESTXSIINDEX, int C, Rcpp::NumericMatrix ITEMWT, int NR, int TP);
 RcppExport SEXP _IRTC_irtc_rcpp_calc_exp(SEXP NPSEXP, SEXP rprobsSEXP, SEXP ASEXP, SEXP INDEXIPNOSEXP, SEXP INDEXIPLIST2SEXP, SEXP ESTXSIINDEXSEXP, SEXP CSEXP, SEXP ITEMWTSEXP, SEXP NRSEXP, SEXP TPSEXP) {
@@ -229,22 +243,9 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// irtc_calcfx
-SEXP irtc_calcfx(SEXP fx, SEXP rprobs, SEXP resp_ind_list, SEXP resp);
-RcppExport SEXP _IRTC_irtc_calcfx(SEXP fxSEXP, SEXP rprobsSEXP, SEXP resp_ind_listSEXP, SEXP respSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type fx(fxSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type rprobs(rprobsSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type resp_ind_list(resp_ind_listSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type resp(respSEXP);
-    rcpp_result_gen = Rcpp::wrap(irtc_calcfx(fx, rprobs, resp_ind_list, resp));
-    return rcpp_result_gen;
-END_RCPP
-}
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_IRTC_irtc_calcfx", (DL_FUNC) &_IRTC_irtc_calcfx, 4},
     {"_IRTC_irtc_rcpp_calc_exp", (DL_FUNC) &_IRTC_irtc_rcpp_calc_exp, 10},
     {"_IRTC_irtc_rcpp_calc_exp_redefine_vector_na", (DL_FUNC) &_IRTC_irtc_rcpp_calc_exp_redefine_vector_na, 2},
     {"_IRTC_irtc_rcpp_calc_prob_subtract_max", (DL_FUNC) &_IRTC_irtc_rcpp_calc_prob_subtract_max, 4},
@@ -260,7 +261,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_IRTC_irtc_rcpp_prior_normal_density_unequal_means", (DL_FUNC) &_IRTC_irtc_rcpp_prior_normal_density_unequal_means, 4},
     {"_IRTC_irtc_rcpp_prior_normal_density_equal_means", (DL_FUNC) &_IRTC_irtc_rcpp_prior_normal_density_equal_means, 4},
     {"_IRTC_irtc_rcpp_rowCumsums", (DL_FUNC) &_IRTC_irtc_rcpp_rowCumsums, 1},
-    {"_IRTC_irtc_calcfx", (DL_FUNC) &_IRTC_irtc_calcfx, 4},
     {NULL, NULL, 0}
 };
 

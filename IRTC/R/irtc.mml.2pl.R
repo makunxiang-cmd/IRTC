@@ -1,5 +1,5 @@
 ## File Name: irtc.mml.2pl.R
-## Derived from TAM::tam.mml.2pl (File Version 9.593)
+## Part of the IRTC package
 
 irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
                  formulaY=NULL, dataY=NULL,

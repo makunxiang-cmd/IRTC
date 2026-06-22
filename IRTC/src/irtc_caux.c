@@ -2,7 +2,7 @@
 //// File Version: 2.12
 #include <Rinternals.h>
 
-SEXP _TAM_calcfx(SEXP sFx, SEXP sRprobs, SEXP sRespIndList, SEXP sResp){
+SEXP irtc_calcfx_c(SEXP sFx, SEXP sRprobs, SEXP sRespIndList, SEXP sResp){
   
 /****************************************************/
 /* Get dimension of sRprobs and sResp               */

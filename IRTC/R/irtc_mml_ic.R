@@ -100,4 +100,4 @@ irtc_mml_ic <- function( nstud, deviance, xsi, xsi.fixed,
 }
 
 
-.TAM.ic <- irtc_mml_ic
+.IRTC.ic <- irtc_mml_ic
