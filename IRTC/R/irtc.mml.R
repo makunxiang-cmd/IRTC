@@ -41,7 +41,7 @@ irtc.mml <- function( resp, Y=NULL, group=NULL,  irtmodel="1PL",
 
     #--- attach control elements
     e1 <- environment()
-    irtc_fct <- "tam.mml"
+    irtc_fct <- "irtc.mml"
 
     res <- irtc_mml_control_list_define(control=control, envir=e1, irtc_fct=irtc_fct,
                 prior_list_xsi=prior_list_xsi)
@@ -427,7 +427,7 @@ irtc.mml <- function( resp, Y=NULL, group=NULL,  irtmodel="1PL",
 
     #*** IRT parameterization
     item_irt <- irtc_irt_parameterization(resp=resp, maxK=maxK, B=B, AXsi=AXsi,
-                    irtmodel=irtmodel, irtc_function="tam.mml")
+                    irtmodel=irtmodel, irtc_function="irtc.mml")
 
     #**** collect all person statistics
     res <- irtc_mml_person_posterior( pid=pid, nstud=nstud, pweights=pweights,

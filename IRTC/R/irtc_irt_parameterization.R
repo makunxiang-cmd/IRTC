@@ -3,7 +3,7 @@
 
 
 irtc_irt_parameterization <- function(resp, maxK, B, AXsi, irtmodel="2PL",
-    irtc_function="tam.mml", skillspace="normal")
+    irtc_function="irtc.mml", skillspace="normal")
 {
     items <- colnames(resp)
     I <- length(items)
@@ -13,12 +13,12 @@ irtc_irt_parameterization <- function(resp, maxK, B, AXsi, irtmodel="2PL",
     if (dim(B)[3] > 1 ){
         do_irt_param <- FALSE
     }
-    if (irtmodel=="tam.mml.2pl"){
+    if (irtmodel=="irtc.mml.2pl"){
         if (irtc_function=="2PL"){
             do_irt_param <- FALSE
         }
     }
-    if (irtmodel=="tam.mml.3pl"){
+    if (irtmodel=="irtc.mml.3pl"){
         if (skillspace!="normal"){
             do_irt_param <- FALSE
         }

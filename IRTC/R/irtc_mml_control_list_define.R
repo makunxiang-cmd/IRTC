@@ -14,11 +14,7 @@ irtc_mml_control_list_define <- function(control, envir, irtc_fct,
     con$conv <- 1E-4
     con$convM <- 1E-4
     #* Msteps
-    if ( irtc_fct %in% c("tam.mml.mfr","tam.mml.3pl")){
-        con$Msteps <- 10
-    } else {
-        con$Msteps <- 4
-    }
+    con$Msteps <- 4
     con$maxiter <- 1000
     con$max.increment <- 1
     con$min.variance <- 1E-3
@@ -26,22 +22,14 @@ irtc_mml_control_list_define <- function(control, envir, irtc_fct,
     con$ridge <- 0
     con$seed <- NULL
     #* xsi.start0
-    if ( irtc_fct %in% c("tam.mml.mfr")){
-        con$xsi.start0 <- 0
-    } else {
-        con$xsi.start0 <- FALSE
-    }
+    con$xsi.start0 <- FALSE
     con$increment.factor <- 1
     con$fac.oldxsi <- 0
     con$acceleration <- "none"
     con$dev_crit <- "absolute"
     con$trim_increment <- "half"
-    #* maxgamma
-    if ( irtc_fct %in% c("tam.mml.3pl")){
-        con$maxgamma <- 9.99
-    }
     #* mstep_intercept_method
-    if ( irtc_fct %in% c("tam.mml", "tam.mml.mfr")){
+    if ( irtc_fct %in% c("irtc.mml")){
         con$mstep_intercept_method <- "R"
         if ( ! is.null( prior_list_xsi) ){
             con$mstep_intercept_method <- "optim"
