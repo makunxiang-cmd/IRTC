@@ -9,6 +9,7 @@ importFrom(methods, is)
 importFrom(MASS, ginv, mvrnorm)
 
 export(irtc.mml)
+export(irtc.mml.2pl)
 
 S3method(summary, irtc)
 S3method(print, irtc)
