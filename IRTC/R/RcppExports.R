@@ -45,46 +45,6 @@ tam_rcpp_interval_index <- function(MATR, RN) {
     .Call(`_IRTC_tam_rcpp_interval_index`, MATR, RN)
 }
 
-tam_rcpp_mml_2pl_mstep_item_slopes_suffstat <- function(rprobs, items_temp, theta, dd, LIT, TP, nitems, maxcat, maxK, itemwt, xxf_, xbar_, xbar2_, irtmodel, xtemp_, items_conv) {
-    .Call(`_IRTC_tam_rcpp_mml_2pl_mstep_item_slopes_suffstat`, rprobs, items_temp, theta, dd, LIT, TP, nitems, maxcat, maxK, itemwt, xxf_, xbar_, xbar2_, irtmodel, xtemp_, items_conv)
-}
-
-tam_rcpp_mml_3pl_calc_Fdes <- function(XDES, dimXdes) {
-    .Call(`_IRTC_tam_rcpp_mml_3pl_calc_Fdes`, XDES, dimXdes)
-}
-
-tam_rcpp_mml_3pl_slca_deriv <- function(XdesM, dimXdes, Xlambda, probs, nik, Nik, guess, probs0) {
-    .Call(`_IRTC_tam_rcpp_mml_3pl_slca_deriv`, XdesM, dimXdes, Xlambda, probs, nik, Nik, guess, probs0)
-}
-
-tam_rcpp_mml_3pl_calcexp <- function(NP, rprobs, A, INDEXIPNO, INDEXIPLIST2, ESTXSIINDEX, C, ITEMWT, rprobs0, GUESS, nik, ni) {
-    .Call(`_IRTC_tam_rcpp_mml_3pl_calcexp`, NP, rprobs, A, INDEXIPNO, INDEXIPLIST2, ESTXSIINDEX, C, ITEMWT, rprobs0, GUESS, nik, ni)
-}
-
-tam_rcpp_mml_3pl_compute_B <- function(Edes, gammaslope, dimE) {
-    .Call(`_IRTC_tam_rcpp_mml_3pl_compute_B`, Edes, gammaslope, dimE)
-}
-
-tam_rcpp_mml_3pl_nonzero_entries <- function(E, dimE) {
-    .Call(`_IRTC_tam_rcpp_mml_3pl_nonzero_entries`, E, dimE)
-}
-
-tam_rcpp_mml_mfr_gresp_extend <- function(gresp, xstep) {
-    .Call(`_IRTC_tam_rcpp_mml_mfr_gresp_extend`, gresp, xstep)
-}
-
-tam_rcpp_mml_mfr_gresp_na_facets <- function(gresp, rnfacets, rnx) {
-    .Call(`_IRTC_tam_rcpp_mml_mfr_gresp_na_facets`, gresp, rnfacets, rnx)
-}
-
-tam_rcpp_mml_mfr_a_matrix_cumsum <- function(index_matr, mm, SG) {
-    .Call(`_IRTC_tam_rcpp_mml_mfr_a_matrix_cumsum`, index_matr, mm, SG)
-}
-
-tam_rcpp_mml_mfr_colsums_gresp <- function(gresp) {
-    .Call(`_IRTC_tam_rcpp_mml_mfr_colsums_gresp`, gresp)
-}
-
 tam_rcpp_mml_maxcat <- function(A, dimA) {
     .Call(`_IRTC_tam_rcpp_mml_maxcat`, A, dimA)
 }
