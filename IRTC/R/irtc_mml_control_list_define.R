@@ -23,6 +23,10 @@ irtc_mml_control_list_define <- function(control, envir, irtc_fct,
     con$seed <- NULL
     #* xsi.start0
     con$xsi.start0 <- FALSE
+    #* threading
+    nthr <- tryCatch(parallel::detectCores(), error=function(e) 1L)
+    if (is.na(nthr) || nthr < 1L) nthr <- 1L
+    con$n_threads <- as.integer(nthr)
     con$increment.factor <- 1
     con$fac.oldxsi <- 0
     con$acceleration <- "none"

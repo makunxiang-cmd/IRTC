@@ -5,7 +5,7 @@
 irtc_calc_posterior <- function(rprobs, gwt, resp, nitems,
             resp.ind.list, normalization=TRUE,
             thetasamp.density=NULL, snodes=0, resp.ind=NULL,
-            avoid.zerosum=FALSE, logprobs=FALSE )
+            avoid.zerosum=FALSE, logprobs=FALSE, n_threads=1L )
 {
 a0 <- Sys.time()
     fx <- gwt
@@ -23,7 +23,7 @@ a0 <- Sys.time()
     storage.mode(resp) <- "integer"
     fx0 <- fx
 #cat("start calcfx") ; a1 <- Sys.time(); print(a1-a0) ; a0 <- a1
-    fx <- irtc_calcfx(fx, rprobs, resp.ind.list, resp)
+    fx <- irtc_calcfx(fx, rprobs, resp.ind.list, resp, n_threads)
     if (avoid.zerosum ){
         fxs <- rowSums( fx )
         m1 <- max( min( fxs[ fxs > 0 ], na.rm=TRUE), 1E-200 ) / 1E3 / ncol(fx)

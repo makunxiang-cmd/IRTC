@@ -27,7 +27,7 @@ irtc.mml <- function( resp, Y=NULL, group=NULL,  irtmodel="1PL",
     disp <- "....................................................\n"
     increment.factor <- progress <- nodes <- snodes <- ridge <- xsi.start0 <- QMC <- NULL
     maxiter <- conv <- convD <- min.variance <- max.increment <- Msteps <- convM <- NULL
-    R <- trim_increment <- NULL
+    R <- trim_increment <- n_threads <- NULL
     fac.oldxsi <- acceleration <- NULL
 
     #**** handle verbose argument
@@ -302,7 +302,7 @@ irtc.mml <- function( resp, Y=NULL, group=NULL,  irtmodel="1PL",
         res.hwt <- irtc_calc_posterior( rprobs=rprobs, gwt=gwt, resp=resp, nitems=nitems,
                         resp.ind.list=resp.ind.list, normalization=TRUE,
                         thetasamp.density=thetasamp.density, snodes=snodes, resp.ind=resp.ind,
-                        avoid.zerosum=TRUE )
+                        avoid.zerosum=TRUE, n_threads=n_threads )
         hwt <- res.hwt$hwt
 
         #--- M step: estimation of beta and variance
@@ -487,7 +487,8 @@ irtc.mml <- function( resp, Y=NULL, group=NULL,  irtmodel="1PL",
     #**** calculate individual likelihood
     res.hwt <- irtc_calc_posterior( rprobs=rprobs, gwt=1+0*gwt, resp=resp, nitems=nitems,
                     resp.ind.list=resp.ind.list, normalization=FALSE,
-                    thetasamp.density=thetasamp.density, snodes=snodes, resp.ind=resp.ind )
+                    thetasamp.density=thetasamp.density, snodes=snodes, resp.ind=resp.ind,
+                    n_threads=n_threads )
     res.like <- res.hwt$hwt
 
     #***** standardized coefficients
