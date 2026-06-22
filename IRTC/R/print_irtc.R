@@ -3,7 +3,7 @@
 
 ##############################################
 # print method for TAM
-print_tam <- function( x, ...)
+print_irtc <- function( x, ...)
 {
     object <- x
     cat( irtc_packageinfo("IRTC"), "\n" )
@@ -22,11 +22,4 @@ print_tam <- function( x, ...)
 }
 #########################################################################
 
-print.tam.mml <- print_tam
-print.irtc <- print_tam
-# print.tam.mml.2pl <- print_tam
-print.tam.mml.3pl <- print_tam
-# print.tam.mml.mfr <- print_tam
-print.tam.latreg <- print_tam
-print.tamaan <- print_tam
-print.tam <- print_tam
+print.irtc <- print_irtc

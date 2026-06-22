@@ -4,7 +4,7 @@
 
 #-- Likelihood ratio test for tam objects
 #-- Function is copied from the CDM package
-anova.tam <- function( object, ... )
+anova_irtc <- function( object, ... )
 {
     cl2 <- paste(match.call())[-1]
     if (length(list(object, ...)) !=2){
@@ -48,9 +48,4 @@ anova.tam <- function( object, ... )
     invisible(dfr)
 }
 
-anova.tam.mml <- anova.tam
-anova.irtc <- anova.tam
-anova.tam.mml.3pl <- anova.tam.mml
-anova.tamaan <- anova.tam.mml
-anova.tam.latreg <- anova.tam
-anova.tam.np <- anova.tam
+anova.irtc <- anova_irtc

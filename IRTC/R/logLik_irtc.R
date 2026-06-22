@@ -3,7 +3,7 @@
 
 
 #-- log-likelihood function tam.mml
-logLik.tam <- function (object, ...)
+logLik_irtc <- function (object, ...)
 {
     # extract log-likelihood
     out <- - object$ic$deviance / 2
@@ -15,9 +15,4 @@ logLik.tam <- function (object, ...)
     return(out)
 }
 
-logLik.tam.mml <- logLik.tam
-logLik.irtc <- logLik.tam
-logLik.tamaan <- logLik.tam
-logLik.tam.mml.3pl <- logLik.tam
-logLik.tam.latreg <- logLik.tam
-logLik.tam.np <- logLik.tam
+logLik.irtc <- logLik_irtc

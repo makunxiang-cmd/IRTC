@@ -2,7 +2,7 @@
 ## File Version: 9.587
 
 #****** summary for tam object
-summary.tam <- function( object, file=NULL, ...)
+summary_irtc <- function( object, file=NULL, ...)
 {
     irtc_osink(file=file)
 
@@ -179,8 +179,4 @@ summary.tam <- function( object, file=NULL, ...)
 }
 #*******************************************************
 
-summary.tam.mml <- summary.tam
-summary.irtc <- summary.tam
-summary.tam.2pl <- summary.tam
-summary.tam.mfr <- summary.tam
-summary.tam.latreg <- summary.tam
+summary.irtc <- summary_irtc
