@@ -8,5 +8,5 @@ require_namespace_msg <- function(pkg)
     #         to work. Please install it." ), call.=FALSE)
     # }
     #--- use function from CDM package
-    CDM_require_namespace(pkg=pkg)
+    irtc_require_namespace(pkg=pkg)
 }

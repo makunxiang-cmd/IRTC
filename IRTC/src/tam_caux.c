@@ -1,4 +1,4 @@
-//// File Name: tam_caux.c
+//// File Name: irtc_caux.c
 //// File Version: 2.12
 #include <Rinternals.h>
 

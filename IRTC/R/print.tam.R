@@ -6,9 +6,9 @@
 print_tam <- function( x, ...)
 {
     object <- x
-    cat( tam_packageinfo("IRTC"), "\n" )
+    cat( irtc_packageinfo("IRTC"), "\n" )
     # print Call
-    tam_print_call(object$CALL)
+    irtc_print_call(object$CALL)
 
     cat("Multidimensional Item Response Model in TAM \n")
 

@@ -44,7 +44,7 @@ anova.tam <- function( object, ... )
     dfr[1,'Chisq'] <- dfr[1,'Deviance'] - dfr[2,'Deviance']
     dfr[1,'df'] <- abs( dfr[1,'Npars'] - dfr[2,'Npars'] )
     dfr[1,'p'] <- round( 1 - stats::pchisq( dfr[1,'Chisq'], df=dfr[1,'df'] ), digits)
-    tam_round_data_frame_print(obji=dfr, from=2, digits=digits, rownames_null=TRUE)
+    irtc_round_data_frame_print(obji=dfr, from=2, digits=digits, rownames_null=TRUE)
     invisible(dfr)
 }
 

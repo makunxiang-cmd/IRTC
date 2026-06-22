@@ -30,7 +30,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
 
     #**** handle verbose argument
     args_CALL <- as.list( sys.call() )
-    if ( ! tam_in_names_list( list=control, variable="progress" )     ){
+    if ( ! irtc_in_names_list( list=control, variable="progress" )     ){
         control$progress <- verbose
     }
     #*******
@@ -39,9 +39,9 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
 
       #--- attach control elements
     e1 <- environment()
-    tam_fct <- "tam.mml.2pl"
+    irtc_fct <- "tam.mml.2pl"
 
-    res <- tam_mml_control_list_define(control=control, envir=e1, tam_fct=tam_fct)
+    res <- irtc_mml_control_list_define(control=control, envir=e1, irtc_fct=irtc_fct)
     con <- res$con
     con1a <- res$con1a
 
@@ -106,7 +106,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
   if ( snodes > 0 ){ nnodes <- snodes }
 
     #--- print information about nodes
-    res <- tam_mml_progress_proc_nodes( progress=progress, snodes=snodes, nnodes=nnodes,
+    res <- irtc_mml_progress_proc_nodes( progress=progress, snodes=snodes, nnodes=nnodes,
                     skillspace="normal", QMC=QMC)
 
     # maximum no. of categories per item. Assuming dichotomous
@@ -141,24 +141,24 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
   np <- dim(A)[[3]]
 
     #--- xsi parameter index
-    res <- tam_mml_proc_est_xsi_index(A, xsi.inits, xsi.fixed)
+    res <- irtc_mml_proc_est_xsi_index(A, xsi.inits, xsi.fixed)
     np <- res$np
     xsi <- res$xsi
     est.xsi.index0 <- est.xsi.index <- res$est.xsi.index
 
     #--- inits variance
-    res <- tam_mml_inits_variance( variance.inits=variance.inits, ndim=ndim, variance.fixed=variance.fixed )
+    res <- irtc_mml_inits_variance( variance.inits=variance.inits, ndim=ndim, variance.fixed=variance.fixed )
     variance <- res$variance
 
     #--- inits group
-    res <- tam_mml_inits_groups( group=group )
+    res <- irtc_mml_inits_groups( group=group )
     G <- res$G
     groups <- res$groups
     group <- res$group
     var.indices <- res$var.indices
 
     #--- inits beta regression coefficients
-    res <-  tam_mml_inits_beta( Y=Y, formulaY=formulaY, dataY=dataY, G=G, group=group,
+    res <-  irtc_mml_inits_beta( Y=Y, formulaY=formulaY, dataY=dataY, G=G, group=group,
                 groups=groups, nstud=nstud, pweights=pweights, ridge=ridge, beta.fixed=beta.fixed,
                 xsi.fixed=xsi.fixed, constraint="cases", ndim=ndim, beta.inits=beta.inits )
     Y <- res$Y
@@ -171,7 +171,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
     beta <- res$beta
 
     #--- response indicators
-    res <- tam_mml_proc_response_indicators( resp=resp, nitems=nitems )
+    res <- irtc_mml_proc_response_indicators( resp=resp, nitems=nitems )
     resp <- res$resp
     resp.ind <- res$resp.ind
     resp.ind.list <- res$resp.ind.list
@@ -181,21 +181,21 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
     AXsi <- matrix(0,nrow=nitems,ncol=maxK )  #A times xsi
 
     #--- parameter indices xsi parameters
-    res <- tam_mml_proc_xsi_parameter_index_A(A=A, np=np)
+    res <- irtc_mml_proc_xsi_parameter_index_A(A=A, np=np)
     indexIP <- res$indexIP
     indexIP.list <- res$indexIP.list
     indexIP.list2 <- res$indexIP.list2
     indexIP.no <- res$indexIP.no
 
     #--- sufficient statistics for item parameters
-    res <- tam_mml_sufficient_statistics( nitems=nitems, maxK=maxK, resp=resp, resp.ind=resp.ind,
+    res <- irtc_mml_sufficient_statistics( nitems=nitems, maxK=maxK, resp=resp, resp.ind=resp.ind,
                 pweights=pweights, cA=cA, progress=progress )
     ItemScore <- res$ItemScore
     cResp <- res$cResp
     col.index <- res$col.index
 
     #--- inits xsi
-    res <- tam_mml_inits_xsi( A=A, resp.ind=resp.ind, ItemScore=ItemScore, xsi.inits=xsi.inits,
+    res <- irtc_mml_inits_xsi( A=A, resp.ind=resp.ind, ItemScore=ItemScore, xsi.inits=xsi.inits,
                 xsi.fixed=xsi.fixed, est.xsi.index=est.xsi.index, pweights=pweights,
                 xsi.start0=xsi.start0, xsi=xsi, resp=resp )
     xsi <- res$xsi
@@ -208,7 +208,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
     variance.min.deviance <- variance
 
     #--- create grid of nodes for numeric or stochastic integration
-    res <- tam_mml_create_nodes( snodes=snodes, nodes=nodes, ndim=ndim, QMC=QMC )
+    res <- irtc_mml_create_nodes( snodes=snodes, nodes=nodes, ndim=ndim, QMC=QMC )
     theta <- res$theta
     theta2 <- res$theta2
     thetawidth <- res$thetawidth
@@ -216,7 +216,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
     thetasamp.density <- res$thetasamp.density
 
     deviance <- 0
-    deviance.history <- tam_deviance_history_init(maxiter=maxiter)
+    deviance.history <- irtc_deviance_history_init(maxiter=maxiter)
 
   iter <- 0
   a02 <- a1 <- 999    # item parameter change
@@ -250,23 +250,23 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
   #---end 2PL---
 
     #--- create unidim_simplify
-    res <- tam_mml_proc_unidim_simplify( Y=Y, A=A, G=G, beta.fixed=beta.fixed )
+    res <- irtc_mml_proc_unidim_simplify( Y=Y, A=A, G=G, beta.fixed=beta.fixed )
     unidim_simplify <- res$unidim_simplify
     YSD <- res$YSD
     Avector <- res$Avector
 
     #--- acceleration
-    res <- tam_acceleration_inits(acceleration=acceleration, G=G, xsi=xsi,
+    res <- irtc_acceleration_inits(acceleration=acceleration, G=G, xsi=xsi,
                 variance=variance, B=B, irtmodel=irtmodel )
     xsi_acceleration <- res$xsi_acceleration
     variance_acceleration <- res$variance_acceleration
     B_acceleration <- res$B_acceleration
 
     #--- warning multiple group estimation
-    res <- tam_mml_warning_message_multiple_group_models( ndim=ndim, G=G)
+    res <- irtc_mml_warning_message_multiple_group_models( ndim=ndim, G=G)
 
     #--- compute some arguments for EM algorithm
-    maxcat <- tam_rcpp_mml_maxcat(A=as.vector(A), dimA=dim(A) )
+    maxcat <- irtc_rcpp_mml_maxcat(A=as.vector(A), dimA=dim(A) )
 
     ##**SE
     se.xsi <- 0*xsi
@@ -295,10 +295,10 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
         a0 <- Sys.time()
         iter <- iter + 1
         #--- progress
-        res <- tam_mml_progress_em0(progress=progress, iter=iter, disp=disp)
+        res <- irtc_mml_progress_em0(progress=progress, iter=iter, disp=disp)
         # calculate nodes for Monte Carlo integration
         if ( snodes > 0){
-            res <- tam_mml_update_stochastic_nodes( theta0.samp=theta0.samp, variance=variance,
+            res <- irtc_mml_update_stochastic_nodes( theta0.samp=theta0.samp, variance=variance,
                         snodes=snodes, beta=beta, theta=theta )
             theta <- res$theta
             theta2 <- res$theta2
@@ -306,20 +306,20 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
         }
         olddeviance <- deviance
         #--- calculation of probabilities
-        res <- tam_mml_calc_prob( iIndex=1:nitems, A=A, AXsi=AXsi, B=B, xsi=xsi, theta=theta,
+        res <- irtc_mml_calc_prob( iIndex=1:nitems, A=A, AXsi=AXsi, B=B, xsi=xsi, theta=theta,
                     nnodes=nnodes, maxK=maxK, recalc=TRUE, maxcat=maxcat, use_rcpp=TRUE )
         rprobs <- res$rprobs
         AXsi <- res$AXsi
 # cat("calc_prob") ; a1 <- Sys.time(); print(a1-a0) ; a0 <- a1
 
         #--- calculate student's prior distribution
-        gwt <- tam_stud_prior( theta=theta, Y=Y, beta=beta, variance=variance, nstud=nstud,
+        gwt <- irtc_stud_prior( theta=theta, Y=Y, beta=beta, variance=variance, nstud=nstud,
                     nnodes=nnodes, ndim=ndim, YSD=YSD, unidim_simplify=unidim_simplify,
                     snodes=snodes )
 # cat("stud prior") ; a1 <- Sys.time(); print(a1-a0) ; a0 <- a1
 
         #--- calculate student's likelihood
-        res.hwt <- tam_calc_posterior( rprobs=rprobs, gwt=gwt, resp=resp, nitems=nitems,
+        res.hwt <- irtc_calc_posterior( rprobs=rprobs, gwt=gwt, resp=resp, nitems=nitems,
                         resp.ind.list=resp.ind.list, normalization=TRUE,
                         thetasamp.density=thetasamp.density, snodes=snodes,
                         resp.ind=resp.ind, avoid.zerosum=TRUE )
@@ -327,7 +327,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
 # cat("posterior v2") ; a1 <- Sys.time(); print(a1-a0) ; a0 <- a1
 
         # M step: estimation of beta and variance
-        resr <- tam_mml_mstep_regression( resp=resp, hwt=hwt, resp.ind=resp.ind,
+        resr <- irtc_mml_mstep_regression( resp=resp, hwt=hwt, resp.ind=resp.ind,
                     pweights=pweights, pweightsM=pweightsM, Y=Y, theta=theta, theta2=theta2,
                     YYinv=YYinv, ndim=ndim, nstud=nstud, beta.fixed=beta.fixed, variance=variance,
                     Variance.fixed=variance.fixed, group=group, G=G, snodes=snodes,
@@ -348,7 +348,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
         if ( variance_change < conv){ varConv <- TRUE }
 
         #--- sufficient statistics item slopes
-        res <- tam_mml_2pl_sufficient_statistics_item_slope( hwt=hwt, theta=theta,
+        res <- irtc_mml_2pl_sufficient_statistics_item_slope( hwt=hwt, theta=theta,
                     cResp=cResp, pweights=pweights, maxK=maxK, nitems=nitems, ndim=ndim )
         thetabar <- res$thetabar
         cB_obs <- res$cB_obs
@@ -357,7 +357,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
 
         ######################################
         # M-step item intercepts
-        res <- tam_mml_mstep_intercept( A=A, xsi=xsi, AXsi=AXsi, B=B, theta=theta,
+        res <- irtc_mml_mstep_intercept( A=A, xsi=xsi, AXsi=AXsi, B=B, theta=theta,
                     nnodes=nnodes, maxK=maxK, Msteps=Msteps, rprobs=rprobs, np=np,
                     est.xsi.index0=est.xsi.index0, itemwt=itemwt, indexIP.no=indexIP.no,
                     indexIP.list2=indexIP.list2, Avector=Avector, max.increment=max.increment,
@@ -374,7 +374,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
 
     #---2PL---
     if (irtmodel %in% c("2PL","GPCM","GPCM.design","2PL.groups", "GPCM.groups") ) {
-        res <- tam_mml_2pl_mstep_slope( B_orig=B_orig, B=B, B_obs=B_obs, B.fixed=B.fixed,
+        res <- irtc_mml_2pl_mstep_slope( B_orig=B_orig, B=B, B_obs=B_obs, B.fixed=B.fixed,
                     max.increment=max.increment, nitems=nitems, A=A, AXsi=AXsi, xsi=xsi,
                     theta=theta, nnodes=nnodes, maxK=maxK, itemwt=itemwt, Msteps=Msteps,
                     ndim=ndim, convM=convM, irtmodel=irtmodel, progress=progress,
@@ -393,7 +393,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
 # cat("M steps slopes") ; a1 <- Sys.time(); print(a1-a0) ; a0 <- a1
 
         #--- compute deviance
-        res <- tam_mml_compute_deviance( loglike_num=res.hwt$rfx, loglike_sto=res.hwt$rfx,
+        res <- irtc_mml_compute_deviance( loglike_num=res.hwt$rfx, loglike_sto=res.hwt$rfx,
                     snodes=snodes, thetawidth=thetawidth, pweights=pweights, deviance=deviance,
                     deviance.history=deviance.history, iter=iter )
         deviance <- res$deviance
@@ -423,7 +423,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
         devch <- - ( deviance - olddeviance )
 
         #** print progress
-        res <- tam_mml_progress_em( progress=progress, deviance=deviance,
+        res <- irtc_mml_progress_em( progress=progress, deviance=deviance,
                     deviance_change=deviance_change, iter=iter,
                     rel_deviance_change=rel_deviance_change, xsi_change=xsi_change,
                     beta_change=beta_change, variance_change=variance_change,
@@ -445,18 +445,18 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
   #******
 
     #*** include NAs in AXsi
-    AXsi <- tam_mml_include_NA_AXsi(AXsi=AXsi, maxcat=maxcat, A=A, xsi=xsi)
+    AXsi <- irtc_mml_include_NA_AXsi(AXsi=AXsi, maxcat=maxcat, A=A, xsi=xsi)
 
     #******
     # generate input for fixed parameters
-    xsi.fixed.estimated <- tam_generate_xsi_fixed_estimated( xsi=xsi, A=A )
-    B.fixed.estimated <- tam_generate_B_fixed_estimated(B=B)
+    xsi.fixed.estimated <- irtc_generate_xsi_fixed_estimated( xsi=xsi, A=A )
+    B.fixed.estimated <- irtc_generate_B_fixed_estimated(B=B)
 
     #**** standard errors AXsi
-    se.AXsi <- tam_mml_se_AXsi( AXsi=AXsi, A=A, se.xsi=se.xsi, maxK=maxK )
+    se.AXsi <- irtc_mml_se_AXsi( AXsi=AXsi, A=A, se.xsi=se.xsi, maxK=maxK )
 
     ##*** Information criteria
-    ic <- tam_mml_ic( nstud=nstud100, deviance=deviance, xsi=xsi, xsi.fixed=xsi.fixed,
+    ic <- irtc_mml_ic( nstud=nstud100, deviance=deviance, xsi=xsi, xsi.fixed=xsi.fixed,
                 beta=beta, beta.fixed=beta.fixed, ndim=ndim, variance.fixed=variance.fixed,
                 G=G, irtmodel=irtmodel, B_orig=B_orig, B.fixed=B.fixed, E=E,
                 est.variance=est.variance, resp=resp, est.slopegroups=est.slopegroups,
@@ -464,21 +464,21 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
                 pweights=pweights, resp.ind=resp.ind, B=B)
 
     #*** calculate counts
-    res <- tam_calc_counts( resp=resp, theta=theta, resp.ind=resp.ind, group=group,
+    res <- irtc_calc_counts( resp=resp, theta=theta, resp.ind=resp.ind, group=group,
                 maxK=maxK, pweights=pweights, hwt=hwt )
     n.ik <- res$n.ik
     pi.k <- res$pi.k
 
     #*** collect item parameters
-    item1 <- tam_itempartable( resp=resp, maxK=maxK, AXsi=AXsi, B=B, ndim=ndim,
+    item1 <- irtc_itempartable( resp=resp, maxK=maxK, AXsi=AXsi, B=B, ndim=ndim,
                 resp.ind=resp.ind, rprobs=rprobs, n.ik=n.ik, pi.k=pi.k, pweights=pweights)
 
     #*** IRT parameterization
-    item_irt <- tam_irt_parameterization(resp=resp, maxK=maxK, B=B, AXsi=AXsi,
-                    irtmodel=irtmodel, tam_function="tam.mml.2pl")
+    item_irt <- irtc_irt_parameterization(resp=resp, maxK=maxK, B=B, AXsi=AXsi,
+                    irtmodel=irtmodel, irtc_function="tam.mml.2pl")
 
     #**** collect all person statistics
-    res <- tam_mml_person_posterior( pid=pid, nstud=nstud, pweights=pweights,
+    res <- irtc_mml_person_posterior( pid=pid, nstud=nstud, pweights=pweights,
                 resp=resp, resp.ind=resp.ind, snodes=snodes,
                 hwtE=hwt, hwt=hwt, ndim=ndim, theta=theta )
     person <- res$person
@@ -533,14 +533,14 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
     rownames(obji) <- dimnames(A)[[3]]
     xsi <- obji
 
-     res.hwt <- tam_calc_posterior(rprobs=rprobs, gwt=1+0*gwt, resp=resp, nitems=nitems,
+     res.hwt <- irtc_calc_posterior(rprobs=rprobs, gwt=1+0*gwt, resp=resp, nitems=nitems,
                                    resp.ind.list=resp.ind.list, normalization=FALSE,
                                    thetasamp.density=thetasamp.density, snodes=snodes,
                                    resp.ind=resp.ind )
       res.like <- res.hwt[["hwt"]]
 
     #***** standardized coefficients
-    latreg_stand <- tam_latent_regression_standardized_solution(variance=variance, beta=beta, Y=Y)
+    latreg_stand <- irtc_latent_regression_standardized_solution(variance=variance, beta=beta, Y=Y)
 
   # Output list
   deviance.history <- deviance.history[ 1:iter, ]

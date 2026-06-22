@@ -1,8 +1,8 @@
 ## Self-contained replacements for the few CDM helpers used by tam.mml.
 ## These remove the dependency on the CDM package.
 
-# Multivariate normal sampler (drop-in for CDM_rmvnorm)
-CDM_rmvnorm <- function(n, mean=NULL, sigma=NULL, ...)
+# Multivariate normal sampler (drop-in for irtc_rmvnorm)
+irtc_rmvnorm <- function(n, mean=NULL, sigma=NULL, ...)
 {
     p <- if (!is.null(sigma)) ncol(sigma) else length(mean)
     if (is.null(mean)) mean <- rep(0, p)
@@ -10,8 +10,8 @@ CDM_rmvnorm <- function(n, mean=NULL, sigma=NULL, ...)
     MASS::mvrnorm(n=n, mu=mean, Sigma=sigma)
 }
 
-# Namespace availability check (drop-in for CDM_require_namespace)
-CDM_require_namespace <- function(pkg)
+# Namespace availability check (drop-in for irtc_require_namespace)
+irtc_require_namespace <- function(pkg)
 {
     for (pp in pkg){
         if (!requireNamespace(pp, quietly=TRUE)){

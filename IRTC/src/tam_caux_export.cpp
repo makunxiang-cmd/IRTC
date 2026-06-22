@@ -1,4 +1,4 @@
-// Rcpp wrapper exposing the plain-C routine in tam_caux.c so that it is
+// Rcpp wrapper exposing the plain-C routine in irtc_caux.c so that it is
 // registered with the package (R_useDynamicSymbols is FALSE) and callable
 // from R without a hardcoded PACKAGE= reference.
 
@@ -7,7 +7,7 @@
 extern "C" SEXP _TAM_calcfx(SEXP sFx, SEXP sRprobs, SEXP sRespIndList, SEXP sResp);
 
 // [[Rcpp::export]]
-SEXP tam_calcfx(SEXP fx, SEXP rprobs, SEXP resp_ind_list, SEXP resp)
+SEXP irtc_calcfx(SEXP fx, SEXP rprobs, SEXP resp_ind_list, SEXP resp)
 {
     return _TAM_calcfx(fx, rprobs, resp_ind_list, resp);
 }

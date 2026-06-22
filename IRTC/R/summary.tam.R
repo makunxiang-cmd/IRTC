@@ -4,7 +4,7 @@
 #****** summary for tam object
 summary.tam <- function( object, file=NULL, ...)
 {
-    tam_osink(file=file)
+    irtc_osink(file=file)
 
     latreg <- FALSE
     if ( inherits(object,"tam.latreg") ){
@@ -12,20 +12,20 @@ summary.tam <- function( object, file=NULL, ...)
         object$irtmodel <- "tam.latreg"
     }
 
-    sdisplay <- tam_summary_display()
+    sdisplay <- irtc_summary_display()
     cat(sdisplay)
 
     #--- package and R session
-    tam_print_package_rsession(pack="IRTC")
+    irtc_print_package_rsession(pack="IRTC")
     #--- computation time
-    tam_print_computation_time(object=object)
+    irtc_print_computation_time(object=object)
 
     cat("Multidimensional Item Response Model in TAM \n\n")
     irtmodel <- object$irtmodel
     cat("IRT Model:", irtmodel )
 
     #--- print call
-    tam_print_call(object$CALL)
+    irtc_print_call(object$CALL)
 
     cat(sdisplay)
     cat( "Number of iterations", "=", object$iter, "\n" )
@@ -70,7 +70,7 @@ summary.tam <- function( object, file=NULL, ...)
     cat( "    Variance/covariance parameters", "=", object$ic$Nparscov, "\n\n" )
 
     #--- print information criteria
-    res <- tam_summary_print_ic( object=object, digits_values=digits_ll )
+    res <- irtc_summary_print_ic( object=object, digits_values=digits_ll )
 
     cat(sdisplay)
     cat("EAP Reliability\n")
@@ -100,20 +100,20 @@ summary.tam <- function( object, file=NULL, ...)
     if ( object$G >1){
         names(obji) <- paste0("Group", object$groups )
     }
-    tam_round_data_frame_print(obji=obji, digits=3)
+    irtc_round_data_frame_print(obji=obji, digits=3)
 
     cat(sdisplay)
     cat("Regression Coefficients\n")
-    tam_round_data_frame_print(obji=object$beta, digits=5)
+    irtc_round_data_frame_print(obji=object$beta, digits=5)
 
     #--- print standardized regression coefficients
-    summary_tam_print_latreg_stand(object=object, digits_stand=4)
+    summary_irtc_print_latreg_stand(object=object, digits_stand=4)
 
     if ( ! latreg ){
         cat(sdisplay)
         cat("Item Parameters -A*Xsi\n")
         obji <- object$item
-        tam_round_data_frame_print(obji=obji, from=2, to=ncol(obji), digits=3, rownames_null=TRUE)
+        irtc_round_data_frame_print(obji=obji, from=2, to=ncol(obji), digits=3, rownames_null=TRUE)
 
         # print xsi parameters if
         if( ! is.null( object$formulaA)  ){
@@ -128,17 +128,17 @@ summary.tam <- function( object, file=NULL, ...)
                 cat("\nA pseudo facet 'psf' with zero effects with all zero effects\n")
                 cat("was created because of non-unique person-facet combinations.\n\n")
             }
-            tam_round_data_frame_print(obji=obji, from=3, digits=3)
+            irtc_round_data_frame_print(obji=obji, from=3, digits=3)
         }
         if (( object$maxK > 2 ) | ( object$printxsi) ){
             cat("\nItem Parameters Xsi\n")
             obji <- object$xsi
-            tam_round_data_frame_print(obji=obji, from=1, digits=3)
+            irtc_round_data_frame_print(obji=obji, from=1, digits=3)
         }
         if ( ! is.null(object$item_irt) ){
             cat("\nItem Parameters in IRT parameterization\n")
             obji <- object$item_irt
-            tam_round_data_frame_print(obji=obji, from=2, digits=3)
+            irtc_round_data_frame_print(obji=obji, from=2, digits=3)
         }
 
 
@@ -160,7 +160,7 @@ summary.tam <- function( object, file=NULL, ...)
                 cat("\nStandardized Factor Loadings (Bifactor Model)\n")
                 obji <- object$B.stand
             }
-            tam_round_data_frame_print(obji=obji, digits=3)
+            irtc_round_data_frame_print(obji=obji, digits=3)
             meas <- object$meas
             cat("\nDimensionality/Reliability Statistics\n\n")
             cat("ECV", "=", round( meas["ECV"],3), "\n")
@@ -175,7 +175,7 @@ summary.tam <- function( object, file=NULL, ...)
         }
     }
     #** close sink
-    tam_csink(file=file)
+    irtc_csink(file=file)
 }
 #*******************************************************
 
