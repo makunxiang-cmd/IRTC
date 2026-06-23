@@ -101,16 +101,24 @@ Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj,
     NumericMatrix eap_mat(want_eap ? N : 0, want_eap ? D : 0);
     double* eap_ptr = want_eap ? eap_mat.begin() : (double*)NULL;
     const int* presp = resp.begin();
-    std::vector<std::thread> pool;
-    int per = (N + nt - 1)/nt;
-    for (int t = 0; t < nt; t++){
-        int p0 = t*per, p1 = std::min(N, p0+per);
-        if (p0 >= p1) break;
-        pool.emplace_back(estep_block, p0, p1, presp, N, I, D, Q, maxK, TP,
-            dimj.begin(), probs.begin(), gridcoord.begin(), gw.begin(), xnode.begin(),
-            std::ref(accs[t]), eap_ptr);
+    // Process persons in blocks; thread within each block; check for user
+    // interrupts on the MAIN thread between blocks (never call R API off-thread).
+    const long block_size = 100000;
+    for (long bstart = 0; bstart < N; bstart += block_size){
+        long bend = std::min((long)N, bstart + block_size);
+        long bn = bend - bstart;
+        std::vector<std::thread> pool;
+        long per = (bn + nt - 1)/nt;
+        for (int t = 0; t < nt; t++){
+            long p0 = bstart + (long)t*per, p1 = std::min(bend, p0 + per);
+            if (p0 >= p1) break;
+            pool.emplace_back(estep_block, (int)p0, (int)p1, presp, N, I, D, Q, maxK, TP,
+                dimj.begin(), probs.begin(), gridcoord.begin(), gw.begin(), xnode.begin(),
+                std::ref(accs[t]), eap_ptr);
+        }
+        for (auto& th : pool) th.join();
+        Rcpp::checkUserInterrupt();
     }
-    for (auto& th : pool) th.join();
 
     NumericVector nik((R_xlen_t)I*maxK*Q);
     NumericVector M2((R_xlen_t)D*D);
