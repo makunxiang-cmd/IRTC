@@ -60,14 +60,16 @@ irtc_proto_build_object <- function(z, dim_of, maxK, resp, CALL = NULL,
 irtc_proto_run_and_build <- function(resp, dim_of, maxK = 2L, Q = 21L,
         nodes = seq(-6, 6, length.out = Q), irtmodel = "2PL", n_threads = parallel::detectCores(),
         maxiter = 80L, conv = 1e-4, squarem = TRUE, adaptive = FALSE,
-        adaptive_threshold = 1e-6, reg = NULL, CALL = NULL, control = list(snodes = 0)) {
+        adaptive_threshold = 1e-6, reg = NULL, Y = NULL, group = NULL, pweights = NULL,
+        CALL = NULL, control = list(snodes = 0)) {
   z <- irtc_mml_fast_proto(resp, dim_of, maxK = maxK, Q = Q, nodes = nodes,
         n_threads = n_threads, maxiter = maxiter, conv = conv, squarem = squarem,
         adaptive = adaptive, adaptive_threshold = adaptive_threshold,
-        reg = reg, want_eap = TRUE)
+        reg = reg, Y = Y, group = group, pweights = pweights, want_eap = TRUE)
   obj <- irtc_proto_build_object(z, dim_of, maxK, resp, CALL = CALL,
                                  irtmodel = irtmodel, control = control)
   obj$a <- z$a                                  # keep engine-natural slopes for checks
   obj$regularization <- z$regularization
+  obj$beta <- z$beta; obj$n_eff <- z$n_eff
   obj
 }
