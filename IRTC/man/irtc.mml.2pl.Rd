@@ -19,7 +19,8 @@ irtc.mml.2pl(resp, Y = NULL, group = NULL, irtmodel = "2PL",
    variance.fixed = NULL, variance.inits = NULL, est.variance = FALSE,
    A = NULL, B = NULL, B.fixed = NULL, Q = NULL, est.slopegroups = NULL,
    E = NULL, gamma.init = NULL, pweights = NULL, userfct.variance = NULL,
-   variance.Npars = NULL, item.elim = TRUE, verbose = TRUE, control = list())
+   variance.Npars = NULL, item.elim = TRUE, verbose = TRUE,
+   method = c("auto", "grid", "streaming"), control = list())
 }
 \arguments{
 \item{resp}{A data frame or matrix of item responses (\code{NA} = missing).}
@@ -49,7 +50,8 @@ irtc.mml.2pl(resp, Y = NULL, group = NULL, irtmodel = "2PL",
 \item{variance.Npars}{Number of estimated parameters in a user-constrained covariance.}
 \item{item.elim}{Logical: eliminate items with empty response categories?}
 \item{verbose}{Logical: print estimation progress?}
-\item{control}{List of control arguments (e.g. \code{maxiter}, \code{conv}, \code{nodes}, \code{Msteps}). Performance-related elements: \code{n_threads} (number of threads for the parallel E-step and slope M-step; default = all detected cores), \code{fast} (logical, default \code{FALSE}; when \code{TRUE} enables an approximate mode that prunes quadrature nodes of negligible prior weight for extra speed), and \code{fast_threshold} (the relative prior-density cutoff for pruning, default \code{1e-6}).}
+\item{method}{Estimation engine. \code{"grid"} is the standard full-quadrature path. \code{"streaming"} routes to a dimension-factorized streaming engine for large between-item (simple-structure) multidimensional 2PL/GPCM models without covariates/groups/weights (errors if the model is unsupported). \code{"auto"} (default) predicts which engine is faster from \code{(N, items, dims, nodes)} and routes accordingly (falling back to \code{"grid"} for unidimensional/small/unsupported models); the chosen engine and reasoning are returned in the \code{routing} component of the result.}
+\item{control}{List of control arguments (e.g. \code{maxiter}, \code{conv}, \code{nodes}, \code{Msteps}). Performance-related elements: \code{n_threads} (threads for the parallel E-step and slope M-step; default = all detected cores), \code{fast} (logical, default \code{FALSE}; approximate mode pruning negligible-weight quadrature nodes), \code{fast_threshold} (pruning cutoff, default \code{1e-6}), and \code{acceleration} (\code{"none"} default, or \code{"squarem"}/\code{"Ramsay"}/\code{"Yu"} to accelerate the grid EM). The streaming engine additionally accepts \code{reg} for opt-in statistical regularization (\code{slope_penalty}, \code{slope_max}, \code{sigma_shrink}; default off).}
 }
 \value{
 An object of class \code{irtc} (see \code{\link{irtc.mml}}) with, in addition,
