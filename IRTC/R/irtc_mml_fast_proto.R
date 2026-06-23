@@ -10,6 +10,36 @@ irtc_proto_item_probs <- function(a, bvec, x, maxK) {
   P / rowSums(P)
 }
 
+# Analytic gradient & Hessian of the per-item GPCM/2PL negative log-likelihood.
+# par = c(a, b_1..b_{maxK-1}); nik = maxK x Q expected counts; x = node vector.
+irtc_proto_item_gh <- function(par, nik, x, maxK) {
+  a <- par[1]; bvec <- par[-1]
+  Q <- length(x); npar <- length(par)
+  cb <- c(0, cumsum(bvec))              # cb_k, k = 0..maxK-1
+  kk <- 0:(maxK - 1)
+  g <- numeric(npar); H <- matrix(0, npar, npar)
+  for (q in seq_len(Q)) {
+    eta <- a * (kk * x[q] - cb)
+    P <- exp(eta - max(eta)); P <- P / sum(P)
+    nq <- nik[, q]; Nq <- sum(nq)
+    S <- matrix(0, maxK, npar)
+    S[, 1] <- kk * x[q] - cb            # d eta_k / d a
+    if (maxK > 1) for (m in seq_len(maxK - 1)) S[(m + 1):maxK, 1 + m] <- -a
+    dk <- nq - Nq * P                   # n_k - N*P_k
+    g <- g - colSums(dk * S)
+    PS <- P * S                         # maxK x npar
+    Es <- colSums(PS)
+    H <- H + Nq * (t(S) %*% PS - outer(Es, Es))   # expected (Fisher) part
+    # observed-information cross term: d2 eta_k / d a d b_m = -I(k>=m)
+    if (maxK > 1) for (m in seq_len(maxK - 1)) {
+      cross_m <- sum(dk[(m + 1):maxK])
+      H[1, 1 + m] <- H[1, 1 + m] + cross_m
+      H[1 + m, 1] <- H[1 + m, 1] + cross_m
+    }
+  }
+  list(g = g, H = H)
+}
+
 # one-dimensional GPCM M-step for one item via BFGS on the weighted log-likelihood;
 # nik is maxK x Q expected counts. (Cost is independent of N.)
 irtc_proto_mstep_item <- function(a, bvec, nik, x, maxK) {
