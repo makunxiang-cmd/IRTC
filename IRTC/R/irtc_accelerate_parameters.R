@@ -55,6 +55,25 @@ irtc_accelerate_parameters <- function( xsi_acceleration, xsi, iter, itermin=2, 
             xsi_acceleration$beta_old <- accel
         }
     }
+    #*****************************************************
+    # SQUAREM acceleration (Varadhan & Roland 2008), SqS3 scheme over three
+    # consecutive iterates x0=parm_history[,2], x1=parm_history[,3], x2=xsi.
+    if ( xsi_acceleration$acceleration=="squarem"){
+        if ( iter > itermin ){
+            r <- parm_history[ind,3] - parm_history[ind,2]
+            v <- ( xsi[ind] - parm_history[ind,3] ) - r
+            sv <- sum( v^2 )
+            if ( sv > eps ){
+                alpha <- -sqrt( sum(r^2) / sv )
+                if ( alpha > -1 ) alpha <- -1          # steplength stabilization
+                if ( alpha < -10 ) alpha <- -10        # cap
+                xnew <- parm_history[ind,2] - 2*alpha*r + alpha^2 * v
+                if ( all( is.finite(xnew) ) ) xsi[ind] <- xnew
+            }
+        }
+        parm_history[,1:2] <- parm_history[,2:3]
+        parm_history[,3] <- xsi
+    }
     #**************************************************************
     xsi_acceleration$parm_history <- parm_history
     xsi_acceleration$parm <- xsi
