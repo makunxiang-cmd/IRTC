@@ -63,9 +63,11 @@ irtc_proto_run_and_build <- function(resp, dim_of, maxK = 2L, Q = 21L,
         adaptive_threshold = 1e-6, reg = NULL, CALL = NULL, control = list(snodes = 0)) {
   z <- irtc_mml_fast_proto(resp, dim_of, maxK = maxK, Q = Q, nodes = nodes,
         n_threads = n_threads, maxiter = maxiter, conv = conv, squarem = squarem,
-        adaptive = adaptive, adaptive_threshold = adaptive_threshold, want_eap = TRUE)
+        adaptive = adaptive, adaptive_threshold = adaptive_threshold,
+        reg = reg, want_eap = TRUE)
   obj <- irtc_proto_build_object(z, dim_of, maxK, resp, CALL = CALL,
                                  irtmodel = irtmodel, control = control)
   obj$a <- z$a                                  # keep engine-natural slopes for checks
+  obj$regularization <- z$regularization
   obj
 }

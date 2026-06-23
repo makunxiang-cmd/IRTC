@@ -42,15 +42,20 @@ irtc_proto_item_gh <- function(par, nik, x, maxK) {
 
 # Hybrid M-step (Layer A numerical safeguards): LM-damped Newton on the NLL +
 # Armijo line search + BFGS fallback. nik = maxK x Q counts. Cost independent of N.
-irtc_proto_mstep_item <- function(a, bvec, nik, x, maxK, maxit = 25L) {
+irtc_proto_mstep_item <- function(a, bvec, nik, x, maxK, maxit = 25L,
+                                  slope_penalty = 0, slope_max = Inf) {
   tnik <- t(nik)
   negll <- function(par) {
     Pp <- irtc_proto_item_probs(par[1], par[-1], x, maxK)
-    -sum(tnik * log(pmax(Pp, 1e-300)))
+    -sum(tnik * log(pmax(Pp, 1e-300))) + slope_penalty * par[1]^2   # Layer B penalty
   }
   par <- c(a, bvec); fcur <- negll(par); lambda <- 1e-3; npar <- length(par)
   for (it in seq_len(maxit)) {
     gh <- irtc_proto_item_gh(par, nik, x, maxK)
+    if (slope_penalty > 0) {                       # penalty derivatives on the slope
+      gh$g[1] <- gh$g[1] + 2 * slope_penalty * par[1]
+      gh$H[1, 1] <- gh$H[1, 1] + 2 * slope_penalty
+    }
     step <- tryCatch(solve(gh$H + lambda * diag(npar), gh$g),
                      error = function(e) NULL)
     if (is.null(step) || any(!is.finite(step))) {       # BFGS fallback
@@ -76,7 +81,7 @@ irtc_proto_mstep_item <- function(a, bvec, nik, x, maxK, maxit = 25L) {
       lambda <- lambda * 10; if (lambda > 1e8) break
     }
   }
-  list(a = par[1], bvec = sort(par[-1]))
+  list(a = min(par[1], slope_max), bvec = sort(par[-1]))
 }
 
 # nearest positive-definite (Layer A): clip eigenvalues to a small floor.
@@ -131,7 +136,10 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
         nodes = seq(-5, 5, length.out = Q),
         n_threads = parallel::detectCores(), maxiter = 50L, conv = 1e-3,
         squarem = TRUE, adaptive = FALSE, adaptive_threshold = 1e-6,
-        want_eap = FALSE, verbose = FALSE) {
+        want_eap = FALSE, reg = NULL, verbose = FALSE) {
+  rg <- list(slope_penalty = 0, slope_max = Inf, sigma_shrink = 0)
+  if (!is.null(reg)) rg[names(reg)] <- reg
+  reg_active <- (rg$slope_penalty > 0) || is.finite(rg$slope_max) || (rg$sigma_shrink > 0)
   storage.mode(resp) <- "integer"
   N <- nrow(resp); I <- ncol(resp); D <- max(dim_of)
   x <- nodes; Q <- length(x)
@@ -160,13 +168,16 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
                                as.integer(Q), as.integer(maxK), as.integer(n_threads))
     nik <- array(E$nik, c(Q, maxK, I))
     for (j in 1:I) {
-      m <- irtc_proto_mstep_item(a[j], b[j, ], t(nik[, , j]), x, maxK)
+      m <- irtc_proto_mstep_item(a[j], b[j, ], t(nik[, , j]), x, maxK,
+                                 slope_penalty = rg$slope_penalty, slope_max = rg$slope_max)
       a[j] <- m$a; b[j, ] <- m$bvec
     }
     M2 <- matrix(E$M2, D, D, byrow = TRUE)         # kernel writes row-major d*D+e
     M2[lower.tri(M2)] <- t(M2)[lower.tri(M2)]
     Sigma <- M2 / E$wsum
     Sigma <- stats::cov2cor(.nearest_pd(Sigma))    # PD safeguard + identify scale (diag=1)
+    if (rg$sigma_shrink > 0)                        # Layer B: shrink toward identity
+      Sigma <- (1 - rg$sigma_shrink) * Sigma + rg$sigma_shrink * diag(D)
     list(par = .pack(a, b, Sigma), deviance = E$deviance)
   }
 
@@ -196,5 +207,7 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
     EAP.rel <- pmin(pmax(apply(eap, 2, stats::var) / diag(Sigma), 1e-3), 0.999)
   }
   list(a = z$a, b = z$b, Sigma = z$Sigma, deviance = dev, iter = it,
-       eap = eap, EAP.rel = EAP.rel)
+       eap = eap, EAP.rel = EAP.rel,
+       regularization = list(active = reg_active, slope_penalty = rg$slope_penalty,
+                             slope_max = rg$slope_max, sigma_shrink = rg$sigma_shrink))
 }
