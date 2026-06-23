@@ -1,0 +1,310 @@
+\documentclass[UTF8,fontset=macnew,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\definecolor{codebg}{gray}{0.96}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  breaklines=true,
+  frame=none,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=1em
+}
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\title{\bfseries IRTC 使用手册（中文）\\[4pt]\large 项目反应理论估计的 R 包 · 面向零基础新用户}
+\author{对应 IRTC 0.1.0}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+IRTC 是一个\textbf{自包含的项目反应理论（IRT）边际极大似然（MML）估计} R 包，从 TAM 包提取并重构而来。它能估计单维 / 多维的 Rasch、偏序（PCM）、评定量表（RSM）、2PL、广义偏序（GPCM）模型，支持潜在回归、多组、个案权重，并内置一个并行的\textbf{流式估计引擎}与\textbf{受控精度}加速模式，可在普通笔记本上标定百万级被试。
+
+本手册包含六部分：(1) 快速上手 (2) 全量函数使用说明 (3) 数学定义与原理 (4) 全量报错解决手册 (5) 推荐文献与书目 (6) 开发历史。
+
+\tableofcontents
+\newpage
+
+\section{快速上手指南}
+
+\subsection{IRT 是什么（一分钟版）}
+项目反应理论用一个\textbf{潜在能力} $\theta$ 解释被试在题目上的作答。最简单的 Rasch 模型：答对第 $j$ 题的概率为
+\[ P(X_{pj}=1\mid\theta)=\frac{e^{\theta-b_j}}{1+e^{\theta-b_j}}. \]
+$\theta$ 越高、题目难度 $b_j$ 越低，答对概率越大。IRTC 的任务：给定「人 $\times$ 题」作答矩阵，\textbf{反推}每道题的参数与每个人的能力分布。
+
+\subsection{安装}
+\begin{lstlisting}
+install.packages("path/to/IRTC_0.1.0.tar.gz", repos = NULL, type = "source")
+library(IRTC)
+\end{lstlisting}
+
+\subsection{第一个例子：Rasch 模型}
+\begin{lstlisting}
+library(IRTC)
+data(data.sim.rasch)                    # 2000 人 x 40 题，0/1 作答
+mod <- irtc.mml(resp = data.sim.rasch)  # 估计 1PL/Rasch（默认）
+summary(mod)                            # 题目参数、能力方差、AIC/BIC
+\end{lstlisting}
+
+\subsection{第二个例子：2PL（带区分度）}
+\begin{lstlisting}
+mod2 <- irtc.mml.2pl(resp = data.sim.rasch, irtmodel = "2PL")
+summary(mod2)        # 每题多了一个区分度 a_j
+\end{lstlisting}
+
+\subsection{第三个例子：多维 + GPCM（多级计分）}
+\begin{lstlisting}
+data(data.gpcm)
+Q <- matrix(1, nrow = ncol(data.gpcm), ncol = 1)   # 载荷（Q）矩阵
+mod3 <- irtc.mml.2pl(resp = data.gpcm, irtmodel = "GPCM", Q = Q)
+summary(mod3)
+\end{lstlisting}
+
+\subsection{看结果的标准动作}
+\begin{lstlisting}
+mod$xsi          # 题目参数（截距/难度）
+mod$person       # 每个人的能力点估计（EAP）
+mod$variance     # 潜在能力（协）方差
+logLik(mod)      # 对数似然
+anova(mod, mod2) # 两个嵌套模型的似然比检验
+\end{lstlisting}
+
+\subsection{提速：大数据用流式引擎}
+\begin{lstlisting}
+mod_fast <- irtc.mml.2pl(
+  resp = big_resp, irtmodel = "GPCM", Q = Qmatrix,
+  method = "auto",                                 # 自动选 grid / streaming
+  control = list(fast = TRUE, mass_budget = 1e-3)) # 受控精度加速
+mod_fast$routing            # 用了哪个引擎、为什么
+mod_fast$accuracy_report    # 近似带来的实测误差（met=TRUE 表示在容差内）
+\end{lstlisting}
+
+\section{全量函数使用说明}
+IRTC 对外导出 2 个估计函数和 4 个 S3 方法。
+
+\subsection{\code{irtc.mml()}：固定斜率模型（Rasch / PCM / RSM）}
+\textbf{用途}：估计斜率固定为 1 的模型族（1PL/Rasch、PCM、RSM），单维或多维。常用参数：
+
+\begin{longtable}{p{3.2cm} p{8.5cm} p{2.4cm}}
+\toprule
+参数 & 含义 & 默认 \\ \midrule \endhead
+\code{resp} & 作答矩阵/数据框（人 $\times$ 题），\code{NA} 为缺失 & 必填 \\
+\code{irtmodel} & \code{"1PL"}/\code{"PCM"}/\code{"PCM2"}/\code{"RSM"} & \code{"1PL"} \\
+\code{Q} & 载荷矩阵：题 $\times$ 维 & \code{NULL} \\
+\code{ndim} & 维度数（不给 Q 时） & \code{1} \\
+\code{Y} & 潜在回归协变量（人 $\times$ 协变量） & \code{NULL} \\
+\code{group} & 分组向量（长度 = 人数） & \code{NULL} \\
+\code{pweights} & 个案权重（非负） & \code{NULL} \\
+\code{xsi.fixed} & 固定部分题目参数 & \code{NULL} \\
+\code{est.variance} & 是否估计方差 & \code{TRUE} \\
+\code{control} & 控制参数列表 & \code{list()} \\
+\bottomrule
+\end{longtable}
+
+\textbf{返回}：\code{irtc} 类对象，含 \code{xsi}（题目参数）、\code{person}（个人 EAP）、\code{variance}、\code{beta}、\code{ic}、\code{deviance} 等。
+\begin{lstlisting}
+Q <- cbind(c(1,1,1,1,0,0,0,0), c(0,0,0,0,1,1,1,1))   # 前4题维1，后4题维2
+m <- irtc.mml(resp = dat, irtmodel = "PCM", Q = Q)
+m <- irtc.mml(resp = dat, Y = cbind(1, X))            # 潜在回归
+m <- irtc.mml(resp = dat, pweights = w)               # 个案权重
+\end{lstlisting}
+
+\subsection{\code{irtc.mml.2pl()}：含区分度模型（2PL / GPCM）}
+\textbf{用途}：可估斜率的模型——2PL、GPCM 及变体。\textbf{这是大数据流式引擎的入口。} 重点参数：
+
+\begin{longtable}{p{3.4cm} p{8.3cm} p{2.4cm}}
+\toprule
+参数 & 含义 & 默认 \\ \midrule \endhead
+\code{irtmodel} & \code{"2PL"}/\code{"GPCM"}/\code{"GPCM.design"}/\code{"2PL.groups"}/\code{"GPCM.groups"} & \code{"2PL"} \\
+\code{method} & 引擎：\code{"auto"}/\code{"grid"}/\code{"streaming"} & \code{"auto"} \\
+\code{est.slopegroups} & 斜率分组（同组共享区分度） & \code{NULL} \\
+\code{control} & 流式/加速参数都在这里 & \code{list()} \\
+\bottomrule
+\end{longtable}
+
+\textbf{三种引擎}：\code{"grid"} 全网格积分，稳定通用；\code{"streaming"} 维度因子化流式引擎，适合大型题间多维（简单结构）2PL/GPCM，内存有界，支持协变量/组/权重；\code{"auto"}（默认）按预测速度自动选，并在 \code{\$routing} 说明所选引擎与理由。
+\begin{lstlisting}
+m <- irtc.mml.2pl(resp = dat, irtmodel = "GPCM", Q = Q)   # auto
+m$routing
+m <- irtc.mml.2pl(resp = dat, irtmodel = "2PL", Q = Q,
+                  group = grp, method = "streaming")
+m$variance      # 多组时是列表：每组一个协方差
+m$gmean         # 各组能力均值（参照组固定为 0）
+\end{lstlisting}
+
+\subsection{S3 方法}
+\begin{longtable}{p{3.6cm} p{10cm}}
+\toprule
+方法 & 作用 \\ \midrule \endhead
+\code{summary(obj)} & 打印题目参数、方差、信息准则摘要 \\
+\code{print(obj)} & 简要打印 \\
+\code{logLik(obj)} & 取对数似然（含自由度），配合 \code{AIC()}/\code{BIC()} \\
+\code{anova(o1,o2)} & 两嵌套模型的似然比检验 \\
+\bottomrule
+\end{longtable}
+
+\subsection{\code{control} 控制参数全清单}
+\begin{longtable}{p{3.4cm} p{8.3cm} p{2.4cm}}
+\toprule
+项 & 含义 & 默认 \\ \midrule \endhead
+\code{nodes} & 每维积分节点 & \code{seq(-6,6,len=21)} \\
+\code{maxiter} & 最大 EM 迭代 & \code{1000} \\
+\code{conv} & 参数收敛阈值 & \code{1e-4} \\
+\code{Msteps} & 每个 M 步内层迭代 & \code{4} \\
+\code{acceleration} & \code{"none"}/\code{"squarem"}/\code{"Ramsay"}/\code{"Yu"} & \code{"none"} \\
+\code{ridge} & 协方差岭正则 & \code{0} \\
+\code{n\_threads} & 并行线程数 & 全部核心 \\
+\code{fast} & 启用近似加速（节点剪枝） & \code{FALSE} \\
+\code{mass\_budget} & 质量预算 $\varepsilon$（剪枝预算，\emph{非}保证误差） & \code{1e-3} \\
+\code{verify} & 加速后核查：\code{"stratified"}/\code{"random"}/\code{FALSE} & \code{"stratified"} \\
+\code{verify\_n} & 核查子样本人数 & \code{3000} \\
+\code{verify\_seed} & 核查抽样种子（可复现） & \code{1} \\
+\code{refine} & 未达标则收紧 $\varepsilon$ 重拟合 & \code{FALSE} \\
+\code{tol\_*} & 各指标核查容差（deviance/eap/moment/par） & 见 §3.6 \\
+\code{reg} & 流式统计正则（slope\_penalty/slope\_max/sigma\_shrink/sigma\_shrink\_pooled） & 关 \\
+\code{group\_structure} & \code{"full"}（各组独立）/\code{"mean"}（共享协方差） & \code{"full"} \\
+\bottomrule
+\end{longtable}
+\begin{lstlisting}
+m <- irtc.mml.2pl(resp = dat, irtmodel = "GPCM", Q = Q,
+       control = list(fast = TRUE, mass_budget = 1e-3,
+                      verify = "stratified", verify_n = 3000, refine = TRUE))
+m$accuracy_report$met         # TRUE = 实测误差在容差内
+m$accuracy_report$eap_abs     # EAP 误差：中位数/95%分位/最大值
+\end{lstlisting}
+
+\section{数学定义与原理指南}
+
+\subsection{测量模型}
+记被试 $p$ 的潜在能力为 $D$ 维向量 $\boldsymbol\theta_p$，题目 $j$ 载荷在维度 $d(j)$（简单结构）。
+
+\textbf{Rasch / 1PL（二分）}：$P(X_{pj}=1\mid\theta)=\dfrac{e^{\theta_{d(j)}-b_j}}{1+e^{\theta_{d(j)}-b_j}}$。
+
+\textbf{2PL（带区分度 $a_j$）}：$P(X_{pj}=1\mid\theta)=\dfrac{e^{a_j(\theta_{d(j)}-b_j)}}{1+e^{a_j(\theta_{d(j)}-b_j)}}$。
+
+\textbf{GPCM（$K$ 级，$k=0,\dots,K-1$）}：令 $cb_k=\sum_{m\le k}b_{jm}$，$\eta_k=a_j(k\,\theta_{d(j)}-cb_k)$，则
+\[ P(X_{pj}=k\mid\theta)=\frac{e^{\eta_k}}{\sum_m e^{\eta_m}}. \]
+PCM 是 $a_j\equiv1$ 的 GPCM；RSM 是阈值跨题共享的 PCM。
+
+\subsection{潜在分布与潜在回归}
+潜在能力服从多元正态先验 $\boldsymbol\theta_p\sim N(\mathbf{Y}_p\boldsymbol\beta,\;\boldsymbol\Sigma)$。无协变量时均值为零；潜在回归用协变量 $\mathbf{Y}_p$ 经 $\boldsymbol\beta$ 预测能力均值；多组时每组 $g$ 有各自 $\boldsymbol\Sigma_g$（题目参数跨组共享，作为锚定）。
+
+\subsection{边际极大似然（MML）}
+把潜在能力积分掉，得被试 $p$ 的边际似然
+\[ L_p=\int\Big[\prod_j P(X_{pj}\mid\theta)\Big]\,\varphi(\theta;\mathbf{Y}_p\boldsymbol\beta,\boldsymbol\Sigma)\,d\theta, \]
+总对数似然 $=\sum_p w_p\log L_p$（$w_p$ 为个案权重）。用 EM 最大化。
+
+\subsection{EM 算法（Bock--Aitkin）}
+\textbf{E 步}：在积分节点网格上算后验，累加「期望题目--类别计数」$n_{jk}(\theta)$ 与潜在分布矩。
+\textbf{M 步}：更新题目参数（\textbf{解析梯度 + 观测海森}的安全化牛顿 + 线搜索，BFGS 兜底）；回归系数 $\boldsymbol\beta$（QR/加权最小二乘，自动检测共线）；协方差 $\boldsymbol\Sigma$（由\textbf{完整后验二阶矩}得到，而非把 EAP 当观测值——后者系统性低估方差）。交替迭代至 deviance 收敛；可选 SQUAREM 加速。
+
+\subsection{多维与流式引擎}
+$D$ 维全网格有 $Q^D$ 个节点，随维度指数爆炸。对题间多维，似然按维因子化 $L_d(\theta_d)$。流式 E 步先算每维似然（$\sim N\!\cdot\!I\!\cdot\!Q$），再在 $Q^D$ 网格上散射到 $D$ 个一维边际与 $\Sigma$ 的矩，逐人流式累加（内存与 $N$ 基本无关）。代价模型：$t_{\text{grid}}\propto N I Q^D$ 对 $t_{\text{stream}}\propto N I Q + N Q^D D$；\code{auto} 按预测时间（非内存）选引擎。
+
+\subsection{受控精度加速（\code{fast} 模式）}
+按\textbf{质量预算} $\varepsilon$（\code{mass\_budget}）剪枝节点：重要性 = 先验质量 + 样本后验质量（保护「先验小但似然高」的极端被试节点）；逐 (协变量, 组) 模式各保留 $\ge 1-\varepsilon$ 的质量再取并集（小组不被淹没）；前几轮 burn-in 用全网格，之后每迭代重算保留集。
+
+$\varepsilon$ \textbf{不是}保证误差，只是被丢弃的质量预算。真正的保证是\textbf{分层实测核查}：在最终参数下用全网格 vs 剪枝网格对一个分层子样本（普通、小组、高权重、极端答题者、高缺失）各做一次 E 步，报告 deviance 相对误差、EAP 绝对误差、后验矩误差、走一次 M 步的参数变化的\textbf{中位数 / 95\% 分位 / 最大值}，对各容差 \code{tol\_*} 给出 \code{met} 判定（四项 95\% 分位全达标才算过），不达标则 \code{warning}；\code{refine=TRUE} 收紧 $\varepsilon$ 重新拟合。
+
+\subsection{模型识别}
+尺度：$\mathrm{diag}(\boldsymbol\Sigma)=1$，相关自由。位置：含截距时参照组截距固定为 0；多组时参照组为 $N(0,\text{相关阵})$，其余组均值与方差自由。题目参数跨组共享是多组识别支柱。
+
+\subsection{信息准则}
+$\text{AIC}=-2\log L+2p$，$\text{BIC}=-2\log L+p\log N_{\text{eff}}$，带权时 $N_{\text{eff}}=(\sum w)^2/\sum w^2$（Kish 有效样本量）。
+
+\section{全量报错解决手册}
+
+\subsection{输入与参数类}
+\begin{longtable}{p{6.3cm} p{8cm}}
+\toprule
+信息 / 现象 & 原因与解决 \\ \midrule \endhead
+\code{pweights must be non-negative...} & 权重非法。检查长度=人数、无负值/NA、不全为零。 \\
+\code{Y contains missing values...} & 协变量有 \code{NA}。先插补或删除再估计。 \\
+\code{group contains missing values...} & 分组有 \code{NA}。补全或剔除。 \\
+\code{pweights contains missing values...} & 权重含 \code{NA}。同上。 \\
+\code{extreme case weights (max/mean > 50)}（警告） & 权重极端不均，少数高权重个体可能主导。核对权重，必要时截断。 \\
+\code{collinear covariates ... not identified}（警告） & \code{Y} 有共线列，系数被置零。删除冗余协变量。 \\
+\bottomrule
+\end{longtable}
+
+\subsection{引擎与路由类}
+\begin{longtable}{p{6.3cm} p{8cm}}
+\toprule
+信息 / 现象 & 原因与解决 \\ \midrule \endhead
+\code{method='streaming' unsupported...} & 流式只支持题间多维 2PL/GPCM。改 \code{method="grid"} 或调 Q 为简单结构。 \\
+\code{Multiple group ... not (yet) supported}（grid） & grid 不支持多维多组。改 \code{method="streaming"}（支持），或减为单维。 \\
+\code{accuracy verification did not meet tolerance}（警告） & 剪枝过激。(1) 调小 \code{mass\_budget}；(2) \code{refine=TRUE} 自动重拟合；(3) 看 \code{accuracy\_report} 哪项超标。 \\
+\code{fast mode kept >70\% of nodes...}（提示） & 剪枝收益小却仍有风险，建议关 \code{fast} 用全网格。 \\
+\bottomrule
+\end{longtable}
+
+\subsection{数值与收敛类}
+\begin{longtable}{p{6.3cm} p{8cm}}
+\toprule
+信息 / 现象 & 原因与解决 \\ \midrule \endhead
+不收敛 / 达到 \code{maxiter} & (1) 增大 \code{maxiter}；(2) \code{acceleration="squarem"}；(3) 信息不足则简化模型/加题。 \\
+协方差奇异 / 非正定 & 已做最近正定投影；仍异常则加 \code{ridge}，或小组用 \code{sigma\_shrink\_pooled}，或检查某维是否无题。 \\
+区分度 $a$ 跑飞 & 数据分离。用 \code{slope\_max} 设上限或 \code{slope\_penalty} 惩罚（Layer B 正则，改目标，已标注）。 \\
+某类别零计数退化 & 合并该类别或检查计分；引擎有数值护栏不至崩溃。 \\
+多维相关对真值仅中等相关 & 数据本身可识别性问题，非 bug；标准是「流式 $\approx$ grid」。 \\
+随线程数 $\sim 10^{-8}$ 抖动 & 跨线程归约的浮点顺序所致。固定 \code{n\_threads} 可复现，或用 \code{method="grid"}。 \\
+\bottomrule
+\end{longtable}
+
+\subsection{安装与编译类}
+\begin{longtable}{p{6.3cm} p{8cm}}
+\toprule
+信息 / 现象 & 原因与解决 \\ \midrule \endhead
+安装编译报错 & 缺 C++ 工具链：macOS \code{xcode-select --install}；Windows 装 Rtools；Linux 装 \code{r-base-dev}。 \\
+C++17 相关错误 & 升级 R（$\ge 3.5$）与编译器。 \\
+找不到 \code{RcppArmadillo} & \code{install.packages(c("Rcpp","RcppArmadillo"))} 后重装。 \\
+\bottomrule
+\end{longtable}
+
+\section{推荐参考文献与书目}
+\textbf{奠基与模型}：Lord (1980); Rasch (1960); Birnbaum (1968, 2PL/3PL); Masters (1982, PCM); Andrich (1978, RSM); Muraki (1992, GPCM)。
+
+\textbf{估计（MML/EM/多维）}：Bock \& Aitkin (1981, MML/EM 基石); Adams, Wilson \& Wang (1997, 多维框架); Gibbons \& Hedeker (1992, 降维); Schilling \& Bock (2005, 自适应积分); Varadhan \& Roland (2008, SQUAREM)。
+
+\textbf{数值积分}：Smolyak (1963, 稀疏网格，未来杠杆)。
+
+\textbf{软件}：Robitzsch, Kiefer \& Wu, \emph{TAM}（IRTC 来源）; Chalmers (2012, mirt); Eddelbuettel \& François (2011, Rcpp)。
+
+\textbf{教材}：de Ayala (2009); Embretson \& Reise (2000); van der Linden (Ed., 2016, \emph{Handbook of IRT})。
+
+\section{程序开发历史简要流程}
+\begin{longtable}{p{1.7cm} p{12.3cm}}
+\toprule
+阶段 & 内容 \\ \midrule \endhead
+SP1 & 从 TAM 提取 \code{tam.mml}/\code{tam.mml.2pl} 核心，重命名为 \code{irtc.*}，自包含，结果类 \code{irtc}，对 CRAN 版 TAM 逐位一致。 \\
+SP2 & 彻底去品牌：移除全部 \code{tam}/\code{TAM}/\code{CDM\_} 痕迹，仅在 DESCRIPTION 保留 GPL 署名。 \\
+SP3 & 用 \code{std::thread} 并行 E 步（$\sim 5\times$），双模式（精确 + 可选近似剪枝）。 \\
+SP4 & 可行性里程碑：16GB/10 核笔记本上证明 4 维/300 题/100 万人题间 GPCM 全量标定可 $\le 30$ 分钟、$\le 8$GB（自适应 98.8s/迭代、峰值 2.4GB）。 \\
+SP5.1 & 流式引擎集成进生产：\code{method=c("auto","grid","streaming")}，按预测速度路由，完整 \code{irtc} 对象 + \code{\$routing}；解析梯度混合牛顿 M 步、流式 EAP、Layer B 正则、grid SQUAREM。 \\
+SP5.2 & 协变量/多组/权重：潜在回归（QR-GLS、完整后验矩）、多维多组（每组协方差，\textbf{超出 TAM}）、个案权重；唯一模式缓存使离散协变量近乎零成本；「不用不付费」硬约束。 \\
+SP5.3 & 受控精度积分：质量预算标定剪枝（先验+后验、逐组并集、随迭代自适应）+ 分层实测误差核查（\code{accuracy\_report}，多指标分位 + \code{met} + \code{refine}）；默认精确路径逐位不变。 \\
+CRAN 化 & 修正 Makevars、规范署名（你为作者+维护，TAM 作者为版权人）、\code{--as-cran} 通过；配套本手册与 CRAN 提交指南。 \\
+\bottomrule
+\end{longtable}
+
+全程坚持：默认精确路径逐位可复现、每步以 testthat 测试守门、近似一律给出可信的实测误差。最终的流式引擎在「多维多组」「百万级有界内存标定」等处\textbf{超出了它所派生的 TAM 网格引擎}。
+
+\vfill
+\hrule
+\vspace{4pt}
+{\small 本手册对应 IRTC 0.1.0。函数签名以包内 \code{?irtc.mml}、\code{?irtc.mml.2pl} 帮助页为准。}
+
+\end{document}
