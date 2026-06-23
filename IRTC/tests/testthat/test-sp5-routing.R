@@ -10,9 +10,12 @@ test_that("router picks engines by predicted speed, not memory", {
                           mem_budget_gb = 64)
   expect_equal(r3$engine, "streaming")
   expect_gt(r3$predicted_speedup, 5)
-  # covariates -> fall back to grid
-  r4 <- irtc_route_decide("auto", N=1e5, I=300, D=4, Q=15, maxK=4, TRUE, TRUE)
-  expect_equal(r4$engine, "grid"); expect_true(r4$fell_back)
-  # explicit streaming on unsupported -> error
-  expect_error(irtc_route_decide("streaming", N=1e5, I=300, D=4, Q=15, maxK=4, TRUE, TRUE))
+  # covariates are now SUPPORTED by streaming (SP5.2) -> large covariate model streams
+  r4 <- irtc_route_decide("auto", N=1e5, I=300, D=4, Q=15, maxK=4, TRUE, has_covariates=TRUE)
+  expect_equal(r4$engine, "streaming")
+  # within-item / non-simple structure -> grid; explicit streaming on it errors
+  r5 <- irtc_route_decide("auto", N=1e5, I=300, D=4, Q=15, maxK=4, simple_structure=FALSE)
+  expect_equal(r5$engine, "grid"); expect_true(r5$fell_back)
+  expect_error(irtc_route_decide("streaming", N=1e5, I=300, D=4, Q=15, maxK=4,
+                                 simple_structure=FALSE))
 })

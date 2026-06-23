@@ -54,25 +54,41 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
     .N <- nrow(resp); .I <- ncol(resp)
     .maxK <- max(resp, na.rm = TRUE) + 1L
     .nodesN <- length(con$nodes)
+    # advanced item specs are not supported by streaming -> force grid
     .adv <- !is.null(A) || !is.null(B) || !is.null(B.fixed) || !is.null(est.slopegroups) ||
             !is.null(E) || !is.null(xsi.fixed) || !is.null(variance.fixed)
-    .has_cov <- !is.null(Y) || !is.null(group) || !is.null(pweights) || .adv
+    .has_cov <- !is.null(Y) || !is.null(group) || !is.null(pweights)   # streaming supports these
     .model_ok <- irtmodel %in% c("2PL", "GPCM")
     if (!is.null(Q)) {
         .D <- ncol(Q); .nz <- rowSums(Q != 0)
-        .simple <- all(.nz == 1) && .model_ok
+        .simple <- all(.nz == 1) && .model_ok && !.adv
         .dim_of <- if (.simple) apply(Q != 0, 1, which.max) else NULL
     } else {
-        .D <- ndim; .simple <- (ndim == 1) && .model_ok
+        .D <- ndim; .simple <- (ndim == 1) && .model_ok && !.adv
         .dim_of <- if (.simple) rep(1L, .I) else NULL
     }
+    .npat <- 1L
+    if (.has_cov && .simple) {                       # unique (Y, group) patterns drive cost
+        .keyY <- if (!is.null(Y)) round(as.matrix(Y), 6) else matrix(0, .N, 1)
+        .keyG <- if (!is.null(group)) group else rep(0L, .N)
+        .npat <- nrow(unique(cbind(.keyY, .keyG)))
+    }
     .grid_routing <- irtc_route_decide(method, .N, .I, .D, .nodesN, .maxK,
-                                       .simple, .has_cov)
+                                       .simple, .has_cov, n_patterns = .npat)
     if (.grid_routing$engine == "streaming") {
+        if (!is.null(Y) && anyNA(Y))
+            stop("Y contains missing values; resolve them before estimation.", call. = FALSE)
+        if (!is.null(group) && anyNA(group))
+            stop("group contains missing values; resolve them before estimation.", call. = FALSE)
+        if (!is.null(pweights) && anyNA(pweights))
+            stop("pweights contains missing values; resolve them before estimation.", call. = FALSE)
         obj <- irtc_proto_run_and_build(resp, .dim_of, maxK = .maxK, Q = .nodesN,
                   nodes = con$nodes, irtmodel = irtmodel, n_threads = con$n_threads,
                   squarem = TRUE, adaptive = isTRUE(con$fast),
-                  adaptive_threshold = con$fast_threshold, CALL = CALL, control = con)
+                  adaptive_threshold = con$fast_threshold,
+                  Y = Y, group = group, pweights = pweights,
+                  group_structure = if (is.null(con$group_structure)) "full" else con$group_structure,
+                  reg = con$reg, CALL = CALL, control = con)
         obj$routing <- .grid_routing
         if (verbose) cat(sprintf("[irtc] engine: %s (%s)\n",
                                  .grid_routing$engine, .grid_routing$reason))
