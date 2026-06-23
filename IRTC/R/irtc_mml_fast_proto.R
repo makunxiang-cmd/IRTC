@@ -40,18 +40,43 @@ irtc_proto_item_gh <- function(par, nik, x, maxK) {
   list(g = g, H = H)
 }
 
-# one-dimensional GPCM M-step for one item via BFGS on the weighted log-likelihood;
-# nik is maxK x Q expected counts. (Cost is independent of N.)
-irtc_proto_mstep_item <- function(a, bvec, nik, x, maxK) {
-  tnik <- t(nik)                                  # Q x maxK
+# Hybrid M-step (Layer A numerical safeguards): LM-damped Newton on the NLL +
+# Armijo line search + BFGS fallback. nik = maxK x Q counts. Cost independent of N.
+irtc_proto_mstep_item <- function(a, bvec, nik, x, maxK, maxit = 25L) {
+  tnik <- t(nik)
   negll <- function(par) {
     Pp <- irtc_proto_item_probs(par[1], par[-1], x, maxK)
     -sum(tnik * log(pmax(Pp, 1e-300)))
   }
-  fit <- tryCatch(
-    stats::optim(c(a, bvec), negll, method = "BFGS", control = list(maxit = 50)),
-    error = function(e) list(par = c(a, bvec)))
-  list(a = fit$par[1], bvec = sort(fit$par[-1]))
+  par <- c(a, bvec); fcur <- negll(par); lambda <- 1e-3; npar <- length(par)
+  for (it in seq_len(maxit)) {
+    gh <- irtc_proto_item_gh(par, nik, x, maxK)
+    step <- tryCatch(solve(gh$H + lambda * diag(npar), gh$g),
+                     error = function(e) NULL)
+    if (is.null(step) || any(!is.finite(step))) {       # BFGS fallback
+      fit <- tryCatch(stats::optim(par, negll, method = "BFGS",
+                                   control = list(maxit = 20)),
+                      error = function(e) list(par = par))
+      par <- fit$par; break
+    }
+    tt <- 1; ok <- FALSE                                # Armijo backtracking
+    for (ls in 1:20) {
+      cand <- par - tt * step
+      fcand <- negll(cand)
+      if (is.finite(fcand) && fcand <= fcur - 1e-4 * tt * sum(gh$g * step)) {
+        par <- cand; ok <- TRUE; break
+      }
+      tt <- tt / 2
+    }
+    if (ok) {
+      lambda <- max(1e-8, lambda / 2); fnew <- negll(par)
+      if (abs(fcur - fnew) < 1e-8) { fcur <- fnew; break }
+      fcur <- fnew
+    } else {
+      lambda <- lambda * 10; if (lambda > 1e8) break
+    }
+  }
+  list(a = par[1], bvec = sort(par[-1]))
 }
 
 # multivariate normal density at grid rows, mean 0, covariance Sigma
