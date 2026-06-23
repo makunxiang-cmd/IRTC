@@ -29,7 +29,7 @@ irtc_mml_control_list_define <- function(control, envir, irtc_fct,
     con$n_threads <- as.integer(nthr)
     #* fast (approximate) mode
     con$fast <- FALSE
-    con$fast_threshold <- 1e-6
+    con$fast_threshold <- 1e-6          # grid-path node pruning threshold
     con$increment.factor <- 1
     con$fac.oldxsi <- 0
     con$acceleration <- "none"

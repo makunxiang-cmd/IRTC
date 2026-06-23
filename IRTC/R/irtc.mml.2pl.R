@@ -82,10 +82,19 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
             stop("group contains missing values; resolve them before estimation.", call. = FALSE)
         if (!is.null(pweights) && anyNA(pweights))
             stop("pweights contains missing values; resolve them before estimation.", call. = FALSE)
+        .tol <- list()                                     # streaming fast uses calibrated pruning
+        for (m in c("deviance", "eap", "moment", "par"))
+            if (!is.null(con[[paste0("tol_", m)]])) .tol[[m]] <- con[[paste0("tol_", m)]]
         obj <- irtc_proto_run_and_build(resp, .dim_of, maxK = .maxK, Q = .nodesN,
                   nodes = con$nodes, irtmodel = irtmodel, n_threads = con$n_threads,
-                  squarem = TRUE, adaptive = isTRUE(con$fast),
-                  adaptive_threshold = con$fast_threshold,
+                  squarem = TRUE, adaptive = FALSE,
+                  fast = isTRUE(con$fast),
+                  mass_budget = if (is.null(con$mass_budget)) 1e-3 else con$mass_budget,
+                  burnin = if (is.null(con$burnin)) 3L else con$burnin,
+                  verify = if (is.null(con$verify)) "stratified" else con$verify,
+                  verify_n = if (is.null(con$verify_n)) 3000 else con$verify_n,
+                  verify_seed = if (is.null(con$verify_seed)) 1 else con$verify_seed,
+                  refine = isTRUE(con$refine), tol = .tol,
                   Y = Y, group = group, pweights = pweights,
                   group_structure = if (is.null(con$group_structure)) "full" else con$group_structure,
                   reg = con$reg, CALL = CALL, control = con)

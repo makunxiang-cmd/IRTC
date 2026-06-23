@@ -61,17 +61,35 @@ irtc_proto_run_and_build <- function(resp, dim_of, maxK = 2L, Q = 21L,
         nodes = seq(-6, 6, length.out = Q), irtmodel = "2PL", n_threads = parallel::detectCores(),
         maxiter = 80L, conv = 1e-4, squarem = TRUE, adaptive = FALSE,
         adaptive_threshold = 1e-6, reg = NULL, Y = NULL, group = NULL, pweights = NULL,
-        group_structure = "full", CALL = NULL, control = list(snodes = 0)) {
-  z <- irtc_mml_fast_proto(resp, dim_of, maxK = maxK, Q = Q, nodes = nodes,
+        group_structure = "full", fast = FALSE, mass_budget = 1e-3, burnin = 3L,
+        verify = "stratified", verify_n = 3000, verify_seed = 1, refine = FALSE,
+        tol = list(), CALL = NULL, control = list(snodes = 0)) {
+  run_fit <- function(mb)
+    irtc_mml_fast_proto(resp, dim_of, maxK = maxK, Q = Q, nodes = nodes,
         n_threads = n_threads, maxiter = maxiter, conv = conv, squarem = squarem,
         adaptive = adaptive, adaptive_threshold = adaptive_threshold,
+        fast = fast, mass_budget = mb, burnin = burnin,
         reg = reg, Y = Y, group = group, pweights = pweights,
         group_structure = group_structure, want_eap = TRUE)
+  z <- run_fit(mass_budget)
+  report <- NULL
+  if (fast && !isFALSE(verify)) {
+    report <- irtc_proto_verify(resp, dim_of, z, Q = Q, maxK = maxK, group = group,
+                pweights = pweights, verify_n = verify_n, verify_seed = verify_seed, tol = tol)
+    tries <- 0L
+    while (isTRUE(refine) && !report$met && tries < 3L) {   # refine = re-FIT with tighter budget
+      mass_budget <- mass_budget / 4; tries <- tries + 1L
+      z <- run_fit(mass_budget)
+      report <- irtc_proto_verify(resp, dim_of, z, Q = Q, maxK = maxK, group = group,
+                  pweights = pweights, verify_n = verify_n, verify_seed = verify_seed, tol = tol)
+    }
+  }
   obj <- irtc_proto_build_object(z, dim_of, maxK, resp, CALL = CALL,
                                  irtmodel = irtmodel, control = control)
   obj$a <- z$a                                  # keep engine-natural slopes for checks
   obj$regularization <- z$regularization
   obj$beta <- z$beta; obj$n_eff <- z$n_eff
   obj$gmean <- z$gmean; obj$G <- z$G
+  obj$accuracy_report <- report
   obj
 }
