@@ -1,6 +1,5 @@
-
-## This assume that we can call Rscript to ask Rcpp about its locations
-## Use the R_HOME indirection to support installations of multiple R version
+## Rcpp / RcppArmadillo are linked automatically via LinkingTo; the explicit
+## Rcpp:::LdFlags() call has been unnecessary since 2013 (and is being removed).
 CXX_STD = CXX17
-PKG_LIBS = $(shell $(R_HOME)/bin/Rscript.exe -e "Rcpp:::LdFlags()") -pthread
 PKG_CPPFLAGS = -DBOOST_NO_LONG_LONG -DBOOST_NO_AUTO_PTR -DRCPP_USE_UNWIND_PROTECT
+PKG_LIBS = -pthread

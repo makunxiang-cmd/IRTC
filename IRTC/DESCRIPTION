@@ -2,19 +2,28 @@ Package: IRTC
 Type: Package
 Title: Marginal Maximum Likelihood Estimation for Item Response Models
 Version: 0.1.0
-Date: 2026-06-22
+Date: 2026-06-24
 Authors@R: c(
-    person("Alexander", "Robitzsch", role = c("aut", "cre"),
+    person("Kunxiang", "Ma", role = c("aut", "cre"),
+           email = "mkx07080412@gmail.com"),
+    person("Alexander", "Robitzsch", role = c("aut", "cph"),
            email = "robitzsch@ipn.uni-kiel.de",
-           comment = c(ORCID = "0000-0002-8226-3132")),
-    person("Thomas", "Kiefer", role = "aut"),
-    person("Margaret", "Wu", role = "aut"))
-Description: A streamlined, self-contained extraction of the marginal
-    maximum likelihood estimation core (the tam.mml function) from the
-    TAM package. Supports unidimensional and multidimensional fixed-slope
-    item response models (Rasch/1PL, partial credit, rating scale),
-    latent regression, multiple groups, and case weights. Derived from
-    TAM (Robitzsch, Kiefer, Wu).
+           comment = c(ORCID = "0000-0002-8226-3132",
+                       "Author of 'TAM', from which this package is derived")),
+    person("Thomas", "Kiefer", role = c("aut", "cph"),
+           comment = "Author of 'TAM'"),
+    person("Margaret", "Wu", role = c("aut", "cph"),
+           comment = "Author of 'TAM'"))
+Description: Self-contained marginal maximum likelihood (MML) estimation for
+    unidimensional and multidimensional item response models, including the
+    Rasch / one-parameter logistic, partial credit, rating scale, two-parameter
+    logistic and generalised partial credit models, with latent regression,
+    multiple groups and case weights. A parallelised, dimension-factorised
+    streaming estimation engine supports large between-item (simple-structure)
+    multidimensional models with bounded memory and an opt-in controlled-accuracy
+    quadrature mode that reports a measured approximation error. The estimation
+    core is derived from the 'TAM' package by Robitzsch, Kiefer and Wu, repackaged
+    as an independent, dependency-light library.
 License: GPL (>= 2)
 Depends: R (>= 3.5.0)
 Imports: Rcpp, stats, utils, methods, MASS
