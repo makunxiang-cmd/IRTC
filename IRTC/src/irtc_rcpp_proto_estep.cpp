@@ -14,6 +14,7 @@ struct Accum {                       // per-thread accumulators
     std::vector<double> nik;         // I*maxK*Q expected counts (weighted)
     std::vector<double> M2;          // G*D*D per-group second moments (weighted)
     std::vector<double> wsum;        // length G per-group weight sums
+    std::vector<double> nodeocc;     // length TP aggregate posterior occupancy (gated)
     double dev;                      // weighted sum of -2*log(normalizer)
 };
 
@@ -70,6 +71,14 @@ static void estep_block(int p0, int p1,
             for (int e = d; e < D; e++) M2g[d*D + e] += w * m2p[d*D + e] * inv;
         acc.wsum[gp] += w;
         acc.dev += -2.0 * w * std::log(norm);
+        if (!acc.nodeocc.empty()){                  // gated: aggregate posterior per node
+            for (long g = 0; g < TP; g++){
+                for (int d = 0; d < D; d++) cc[d] = gridcoord[g + (long)d*TP];
+                double jnt = gw[g];
+                for (int d = 0; d < D; d++) jnt *= L[(long)d*Q + cc[d]];
+                if (jnt != 0.0) acc.nodeocc[g] += w * jnt * inv;
+            }
+        }
         // per-person EAP = posterior mean of theta per dimension (unweighted)
         if (eap != NULL){
             for (int d = 0; d < D; d++){
@@ -93,7 +102,8 @@ static void estep_block(int p0, int p1,
 Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj,
         NumericVector probs, IntegerMatrix gridcoord, NumericMatrix gw_mat,
         IntegerVector pattern, NumericVector pweights, IntegerVector group, int ngroup,
-        NumericVector xnode, int Q, int maxK, int n_threads=1, int want_eap=0)
+        NumericVector xnode, int Q, int maxK, int n_threads=1, int want_eap=0,
+        int want_nodeocc=0)
 {
     int N = resp.nrow(), I = resp.ncol(), D = gridcoord.ncol(), G = ngroup;
     long TP = gridcoord.nrow();
@@ -104,6 +114,7 @@ Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj,
         a.nik.assign((size_t)I*maxK*Q, 0.0);
         a.M2.assign((size_t)G*D*D, 0.0);
         a.wsum.assign((size_t)G, 0.0);
+        if (want_nodeocc) a.nodeocc.assign((size_t)TP, 0.0);
         a.dev = 0.0;
     }
     NumericMatrix eap_mat(want_eap ? N : 0, want_eap ? D : 0);
@@ -130,14 +141,16 @@ Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj,
     NumericVector nik((R_xlen_t)I*maxK*Q);
     NumericVector M2((R_xlen_t)G*D*D);
     NumericVector wsum((R_xlen_t)G);
+    NumericVector nodeocc(want_nodeocc ? (R_xlen_t)TP : 0);
     double dev=0;
     for (auto& a : accs){
         for (size_t i=0;i<a.nik.size();i++) nik[i]+=a.nik[i];
         for (size_t i=0;i<a.M2.size();i++) M2[i]+=a.M2[i];
         for (size_t i=0;i<a.wsum.size();i++) wsum[i]+=a.wsum[i];
+        for (size_t i=0;i<a.nodeocc.size();i++) nodeocc[i]+=a.nodeocc[i];
         dev += a.dev;
     }
     return List::create(_["nik"]=nik, _["M2"]=M2, _["deviance"]=dev, _["wsum"]=wsum,
-                        _["eap"]=eap_mat,
+                        _["eap"]=eap_mat, _["nodeocc"]=nodeocc,
                         _["dims"]=IntegerVector::create(I,maxK,Q,D,G));
 }
