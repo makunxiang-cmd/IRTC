@@ -180,32 +180,41 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
       Pj <- irtc_proto_item_probs(a[j], b[j, ], x, maxK)
       for (cc in 1:maxK) probs[((j - 1) * maxK + (cc - 1)) * Q + 1:Q] <- Pj[, cc]
     }
+    want <- if (is.null(Y)) 0L else 1L
     E <- irtc_rcpp_proto_estep(resp, dimj0, probs, gc_use, gw_mat,
                                as.integer(patt$pattern), w, group0, as.integer(G), x,
-                               as.integer(Q), as.integer(maxK), as.integer(n_threads))
+                               as.integer(Q), as.integer(maxK), as.integer(n_threads), want)
     nik <- array(E$nik, c(Q, maxK, I))
     for (j in 1:I) {
       m <- irtc_proto_mstep_item(a[j], b[j, ], t(nik[, , j]), x, maxK,
                                  slope_penalty = rg$slope_penalty, slope_max = rg$slope_max)
       a[j] <- m$a; b[j, ] <- m$bvec
     }
-    # Sigma M-step: pool full second moments across groups (per-group in Task 4)
+    # pooled full second moment across groups (per-group Sigma in Task 4)
     M2 <- matrix(0, D, D)
     for (g in seq_len(G)) {
       Mg <- matrix(E$M2[((g - 1) * D * D + 1):(g * D * D)], D, D, byrow = TRUE)
       Mg[lower.tri(Mg)] <- t(Mg)[lower.tri(Mg)]; M2 <- M2 + Mg
     }
-    Sigma <- M2 / sum(E$wsum)
+    if (is.null(Y)) {
+      Sigma <- M2 / sum(E$wsum)
+    } else {                                        # latent regression: full-moment Sigma
+      beta_new <- irtc_proto_gls_beta(Y, E$eap, w)
+      beta <<- beta_new                             # EM state update
+      sumbeta <- crossprod(Y, w * E$eap)            # P x D
+      Sigma <- (M2 - crossprod(sumbeta, beta_new)) / sum(E$wsum)
+    }
     Sigma <- stats::cov2cor(.nearest_pd(Sigma))
     if (rg$sigma_shrink > 0)
       Sigma <- (1 - rg$sigma_shrink) * Sigma + rg$sigma_shrink * diag(D)
     list(par = .pack(a, b, Sigma), deviance = E$deviance)
   }
 
+  use_sq <- squarem && is.null(Y)                  # beta is EM state -> plain EM if regression
   par <- .pack(a, b, Sigma); dev_old <- Inf; it <- 0L
   for (iter in 1:maxiter) {
     it <- iter
-    res <- if (squarem) .squarem_step(par, em_update) else em_update(par)
+    res <- if (use_sq) .squarem_step(par, em_update) else em_update(par)
     par <- res$par; dev <- res$deviance
     if (verbose) cat(sprintf("iter %d  dev=%.3f\n", iter, dev))
     if (is.finite(dev_old) && abs(dev_old - dev) < conv) break
