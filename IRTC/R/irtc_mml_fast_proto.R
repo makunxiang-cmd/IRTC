@@ -297,7 +297,7 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
        eap = eap, EAP.rel = EAP.rel, beta = beta, gmean = gmean, n_eff = n_eff,
        G = G, group_structure = group_structure,
        nodes_full = nodes_full, nodes_kept = nodes_kept, keep = keep_final,
-       mass_budget = mass_budget, fast = fast,
+       mass_budget = mass_budget, fast = fast, nodes = x,
        regularization = list(active = reg_active, slope_penalty = rg$slope_penalty,
                              slope_max = rg$slope_max, sigma_shrink = rg$sigma_shrink))
 }
