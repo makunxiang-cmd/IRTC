@@ -5,10 +5,10 @@ test_that("irtc.mml.2pl is identical for 1 vs 4 threads (multidim)", {
   set.seed(1)
   resp <- data.sim.rasch[sample(seq_len(nrow(data.sim.rasch)), 800), 1:20]
   Q <- matrix(0, 20, 2); Q[1:10, 1] <- 1; Q[11:20, 2] <- 1
-  m1 <- irtc.mml.2pl(resp = resp, irtmodel = "2PL", Q = Q,
+  m1 <- irtc.mml.2pl(resp = resp, irtmodel = "2PL", Q = Q, method = "grid",
                      control = list(n_threads = 1, nodes = seq(-4, 4, len = 11)),
                      verbose = FALSE)
-  m4 <- irtc.mml.2pl(resp = resp, irtmodel = "2PL", Q = Q,
+  m4 <- irtc.mml.2pl(resp = resp, irtmodel = "2PL", Q = Q, method = "grid",
                      control = list(n_threads = 4, nodes = seq(-4, 4, len = 11)),
                      verbose = FALSE)
   expect_equal(as.numeric(m1$xsi$xsi), as.numeric(m4$xsi$xsi), tolerance = 1e-12)

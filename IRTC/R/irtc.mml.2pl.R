@@ -14,6 +14,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
                  pweights=NULL,
                  userfct.variance=NULL, variance.Npars=NULL,
                  item.elim=TRUE,     verbose=TRUE,
+                 method=c("auto","grid","streaming"),
                  control=list()
                  # control can be specified by the user
                  )
@@ -47,6 +48,37 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
 
     resp <- as.matrix(resp)
     resp0 <- resp <- add.colnames.resp(resp)
+
+    #--- SP5.1 engine routing (auto / grid / streaming) ----------------------
+    method <- match.arg(method)
+    .N <- nrow(resp); .I <- ncol(resp)
+    .maxK <- max(resp, na.rm = TRUE) + 1L
+    .nodesN <- length(con$nodes)
+    .adv <- !is.null(A) || !is.null(B) || !is.null(B.fixed) || !is.null(est.slopegroups) ||
+            !is.null(E) || !is.null(xsi.fixed) || !is.null(variance.fixed)
+    .has_cov <- !is.null(Y) || !is.null(group) || !is.null(pweights) || .adv
+    .model_ok <- irtmodel %in% c("2PL", "GPCM")
+    if (!is.null(Q)) {
+        .D <- ncol(Q); .nz <- rowSums(Q != 0)
+        .simple <- all(.nz == 1) && .model_ok
+        .dim_of <- if (.simple) apply(Q != 0, 1, which.max) else NULL
+    } else {
+        .D <- ndim; .simple <- (ndim == 1) && .model_ok
+        .dim_of <- if (.simple) rep(1L, .I) else NULL
+    }
+    .grid_routing <- irtc_route_decide(method, .N, .I, .D, .nodesN, .maxK,
+                                       .simple, .has_cov)
+    if (.grid_routing$engine == "streaming") {
+        obj <- irtc_proto_run_and_build(resp, .dim_of, maxK = .maxK, Q = .nodesN,
+                  nodes = con$nodes, irtmodel = irtmodel, n_threads = con$n_threads,
+                  squarem = TRUE, adaptive = isTRUE(con$fast),
+                  adaptive_threshold = con$fast_threshold, CALL = CALL, control = con)
+        obj$routing <- .grid_routing
+        if (verbose) cat(sprintf("[irtc] engine: %s (%s)\n",
+                                 .grid_routing$engine, .grid_routing$reason))
+        return(obj)
+    }
+    #-------------------------------------------------------------------------
 
     if (progress){
         cat(disp)
@@ -580,6 +612,7 @@ irtc.mml.2pl <- function( resp, Y=NULL, group=NULL,  irtmodel="2PL",
                "iter"=iter,
                 "printxsi"=printxsi, "YSD"=YSD, CALL=CALL,
                 latreg_stand=latreg_stand )
+  res$routing <- .grid_routing
   class(res) <- "irtc"
   return(res)
 }
