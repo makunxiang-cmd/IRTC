@@ -275,7 +275,7 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
     eap <- Ef$eap
     EAP.rel <- pmin(pmax(apply(eap, 2, stats::var) / diag(Sigma), 1e-3), 0.999)
   }
-  Sigma_out <- if (general) Sigma_list else z$Sigma
+  Sigma_out <- if (G > 1) Sigma_list else if (general) Sigma_list[[1]] else z$Sigma
   list(a = z$a, b = z$b, Sigma = Sigma_out, deviance = dev, iter = it,
        eap = eap, EAP.rel = EAP.rel, beta = beta, gmean = gmean, n_eff = n_eff,
        G = G, group_structure = group_structure,
