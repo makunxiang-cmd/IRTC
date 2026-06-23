@@ -167,7 +167,9 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
     }
     gc_use <- if (isTRUE(keep)) gridcoord else gridcoord[keep, , drop = FALSE]
     gw_use <- if (isTRUE(keep)) gw else gw[keep]
-    E <- irtc_rcpp_proto_estep(resp, dimj0, probs, gc_use, gw_use, x,
+    E <- irtc_rcpp_proto_estep(resp, dimj0, probs, gc_use,
+                               matrix(gw_use, ncol = 1), integer(N), rep(1, N),
+                               integer(N), 1L, x,
                                as.integer(Q), as.integer(maxK), as.integer(n_threads))
     nik <- array(E$nik, c(Q, maxK, I))
     for (j in 1:I) {
@@ -203,7 +205,9 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
       Pj <- irtc_proto_item_probs(a[j], b[j, ], x, maxK)
       for (cc in 1:maxK) probs[((j - 1) * maxK + (cc - 1)) * Q + 1:Q] <- Pj[, cc]
     }
-    Ef <- irtc_rcpp_proto_estep(resp, dimj0, probs, gridcoord, gw, x,
+    Ef <- irtc_rcpp_proto_estep(resp, dimj0, probs, gridcoord,
+                                matrix(gw, ncol = 1), integer(N), rep(1, N),
+                                integer(N), 1L, x,
                                 as.integer(Q), as.integer(maxK),
                                 as.integer(n_threads), want_eap = 1L)
     eap <- Ef$eap

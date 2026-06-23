@@ -61,8 +61,8 @@ irtc_rcpp_prior_normal_density_equal_means <- function(theta, mu, varInverse, CO
     .Call(`_IRTC_irtc_rcpp_prior_normal_density_equal_means`, theta, mu, varInverse, COEFF)
 }
 
-irtc_rcpp_proto_estep <- function(resp, dimj, probs, gridcoord, gw, xnode, Q, maxK, n_threads = 1L, want_eap = 0L) {
-    .Call(`_IRTC_irtc_rcpp_proto_estep`, resp, dimj, probs, gridcoord, gw, xnode, Q, maxK, n_threads, want_eap)
+irtc_rcpp_proto_estep <- function(resp, dimj, probs, gridcoord, gw_mat, pattern, pweights, group, ngroup, xnode, Q, maxK, n_threads = 1L, want_eap = 0L) {
+    .Call(`_IRTC_irtc_rcpp_proto_estep`, resp, dimj, probs, gridcoord, gw_mat, pattern, pweights, group, ngroup, xnode, Q, maxK, n_threads, want_eap)
 }
 
 irtc_rcpp_rowCumsums <- function(input) {

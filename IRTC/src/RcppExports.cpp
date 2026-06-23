@@ -235,8 +235,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // irtc_rcpp_proto_estep
-Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj, NumericVector probs, IntegerMatrix gridcoord, NumericVector gw, NumericVector xnode, int Q, int maxK, int n_threads, int want_eap);
-RcppExport SEXP _IRTC_irtc_rcpp_proto_estep(SEXP respSEXP, SEXP dimjSEXP, SEXP probsSEXP, SEXP gridcoordSEXP, SEXP gwSEXP, SEXP xnodeSEXP, SEXP QSEXP, SEXP maxKSEXP, SEXP n_threadsSEXP, SEXP want_eapSEXP) {
+Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj, NumericVector probs, IntegerMatrix gridcoord, NumericMatrix gw_mat, IntegerVector pattern, NumericVector pweights, IntegerVector group, int ngroup, NumericVector xnode, int Q, int maxK, int n_threads, int want_eap);
+RcppExport SEXP _IRTC_irtc_rcpp_proto_estep(SEXP respSEXP, SEXP dimjSEXP, SEXP probsSEXP, SEXP gridcoordSEXP, SEXP gw_matSEXP, SEXP patternSEXP, SEXP pweightsSEXP, SEXP groupSEXP, SEXP ngroupSEXP, SEXP xnodeSEXP, SEXP QSEXP, SEXP maxKSEXP, SEXP n_threadsSEXP, SEXP want_eapSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -244,13 +244,17 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< IntegerVector >::type dimj(dimjSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type probs(probsSEXP);
     Rcpp::traits::input_parameter< IntegerMatrix >::type gridcoord(gridcoordSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type gw(gwSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type gw_mat(gw_matSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type pattern(patternSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type pweights(pweightsSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type group(groupSEXP);
+    Rcpp::traits::input_parameter< int >::type ngroup(ngroupSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type xnode(xnodeSEXP);
     Rcpp::traits::input_parameter< int >::type Q(QSEXP);
     Rcpp::traits::input_parameter< int >::type maxK(maxKSEXP);
     Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
     Rcpp::traits::input_parameter< int >::type want_eap(want_eapSEXP);
-    rcpp_result_gen = Rcpp::wrap(irtc_rcpp_proto_estep(resp, dimj, probs, gridcoord, gw, xnode, Q, maxK, n_threads, want_eap));
+    rcpp_result_gen = Rcpp::wrap(irtc_rcpp_proto_estep(resp, dimj, probs, gridcoord, gw_mat, pattern, pweights, group, ngroup, xnode, Q, maxK, n_threads, want_eap));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -282,7 +286,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_IRTC_irtc_rcpp_mml_maxcat", (DL_FUNC) &_IRTC_irtc_rcpp_mml_maxcat, 2},
     {"_IRTC_irtc_rcpp_prior_normal_density_unequal_means", (DL_FUNC) &_IRTC_irtc_rcpp_prior_normal_density_unequal_means, 4},
     {"_IRTC_irtc_rcpp_prior_normal_density_equal_means", (DL_FUNC) &_IRTC_irtc_rcpp_prior_normal_density_equal_means, 4},
-    {"_IRTC_irtc_rcpp_proto_estep", (DL_FUNC) &_IRTC_irtc_rcpp_proto_estep, 10},
+    {"_IRTC_irtc_rcpp_proto_estep", (DL_FUNC) &_IRTC_irtc_rcpp_proto_estep, 14},
     {"_IRTC_irtc_rcpp_rowCumsums", (DL_FUNC) &_IRTC_irtc_rcpp_rowCumsums, 1},
     {NULL, NULL, 0}
 };
