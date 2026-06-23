@@ -24,7 +24,7 @@ static void estep_block(int p0, int p1,
         const int* gridcoord,        // TP*D, 0-based node index per grid point per dim
         const double* gw,            // length TP, Gaussian grid weights
         const double* xnode,         // length Q, node coordinates
-        Accum& acc)
+        Accum& acc, double* eap)     // eap: N*D output (or NULL)
 {
     std::vector<double> L((size_t)D * Q);
     std::vector<double> marg((size_t)D * Q);
@@ -64,6 +64,14 @@ static void estep_block(int p0, int p1,
             for (int e = d; e < D; e++) acc.M2[d*D + e] += m2p[d*D + e] * inv;
         acc.dev += -2.0 * std::log(norm);
         acc.wsum += 1.0;
+        // per-person EAP = posterior mean of theta per dimension
+        if (eap != NULL){
+            for (int d = 0; d < D; d++){
+                double e_d = 0.0; const double* md = &marg[(long)d*Q];
+                for (int q = 0; q < Q; q++) e_d += md[q] * xnode[q];
+                eap[p + (long)d*N] = e_d;
+            }
+        }
         // expected counts: item j (dim d), observed category c gets the dim-d marginal
         for (int j = 0; j < I; j++){
             int d = dimj[j];
@@ -78,7 +86,7 @@ static void estep_block(int p0, int p1,
 // [[Rcpp::export]]
 Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj,
         NumericVector probs, IntegerMatrix gridcoord, NumericVector gw,
-        NumericVector xnode, int Q, int maxK, int n_threads=1)
+        NumericVector xnode, int Q, int maxK, int n_threads=1, int want_eap=0)
 {
     int N = resp.nrow(), I = resp.ncol(), D = gridcoord.ncol();
     long TP = gridcoord.nrow();
@@ -90,6 +98,8 @@ Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj,
         a.M2.assign((size_t)D*D, 0.0);
         a.dev = 0.0; a.wsum = 0.0;
     }
+    NumericMatrix eap_mat(want_eap ? N : 0, want_eap ? D : 0);
+    double* eap_ptr = want_eap ? eap_mat.begin() : (double*)NULL;
     const int* presp = resp.begin();
     std::vector<std::thread> pool;
     int per = (N + nt - 1)/nt;
@@ -98,7 +108,7 @@ Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj,
         if (p0 >= p1) break;
         pool.emplace_back(estep_block, p0, p1, presp, N, I, D, Q, maxK, TP,
             dimj.begin(), probs.begin(), gridcoord.begin(), gw.begin(), xnode.begin(),
-            std::ref(accs[t]));
+            std::ref(accs[t]), eap_ptr);
     }
     for (auto& th : pool) th.join();
 
@@ -111,5 +121,5 @@ Rcpp::List irtc_rcpp_proto_estep(IntegerMatrix resp, IntegerVector dimj,
         dev += a.dev; wsum += a.wsum;
     }
     return List::create(_["nik"]=nik, _["M2"]=M2, _["deviance"]=dev, _["wsum"]=wsum,
-                        _["dims"]=IntegerVector::create(I,maxK,Q,D));
+                        _["eap"]=eap_mat, _["dims"]=IntegerVector::create(I,maxK,Q,D));
 }

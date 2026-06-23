@@ -79,6 +79,13 @@ irtc_proto_mstep_item <- function(a, bvec, nik, x, maxK, maxit = 25L) {
   list(a = par[1], bvec = sort(par[-1]))
 }
 
+# nearest positive-definite (Layer A): clip eigenvalues to a small floor.
+.nearest_pd <- function(S, eps = 1e-6) {
+  S <- (S + t(S)) / 2
+  e <- eigen(S, symmetric = TRUE)
+  e$vectors %*% diag(pmax(e$values, eps), nrow(S)) %*% t(e$vectors)
+}
+
 # multivariate normal density at grid rows, mean 0, covariance Sigma
 .mvn_density <- function(gridx, Sigma) {
   D <- ncol(gridx)
@@ -124,7 +131,7 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
         nodes = seq(-5, 5, length.out = Q),
         n_threads = parallel::detectCores(), maxiter = 50L, conv = 1e-3,
         squarem = TRUE, adaptive = FALSE, adaptive_threshold = 1e-6,
-        verbose = FALSE) {
+        want_eap = FALSE, verbose = FALSE) {
   storage.mode(resp) <- "integer"
   N <- nrow(resp); I <- ncol(resp); D <- max(dim_of)
   x <- nodes; Q <- length(x)
@@ -159,7 +166,7 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
     M2 <- matrix(E$M2, D, D, byrow = TRUE)         # kernel writes row-major d*D+e
     M2[lower.tri(M2)] <- t(M2)[lower.tri(M2)]
     Sigma <- M2 / E$wsum
-    Sigma <- stats::cov2cor(Sigma)                 # identify scale: diag = 1
+    Sigma <- stats::cov2cor(.nearest_pd(Sigma))    # PD safeguard + identify scale (diag=1)
     list(par = .pack(a, b, Sigma), deviance = E$deviance)
   }
 
@@ -173,5 +180,21 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
     dev_old <- dev
   }
   z <- .unpack(par, I, maxK, D)
-  list(a = z$a, b = z$b, Sigma = z$Sigma, deviance = dev, iter = it)
+  eap <- NULL; EAP.rel <- NULL
+  if (want_eap) {
+    a <- z$a; b <- z$b; Sigma <- z$Sigma
+    gw <- .mvn_density(gridx, Sigma)
+    probs <- numeric(I * maxK * Q)
+    for (j in 1:I) {
+      Pj <- irtc_proto_item_probs(a[j], b[j, ], x, maxK)
+      for (cc in 1:maxK) probs[((j - 1) * maxK + (cc - 1)) * Q + 1:Q] <- Pj[, cc]
+    }
+    Ef <- irtc_rcpp_proto_estep(resp, dimj0, probs, gridcoord, gw, x,
+                                as.integer(Q), as.integer(maxK),
+                                as.integer(n_threads), want_eap = 1L)
+    eap <- Ef$eap
+    EAP.rel <- pmin(pmax(apply(eap, 2, stats::var) / diag(Sigma), 1e-3), 0.999)
+  }
+  list(a = z$a, b = z$b, Sigma = z$Sigma, deviance = dev, iter = it,
+       eap = eap, EAP.rel = EAP.rel)
 }
