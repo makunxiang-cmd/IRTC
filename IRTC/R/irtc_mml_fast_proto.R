@@ -140,10 +140,12 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
         n_threads = parallel::detectCores(), maxiter = 50L, conv = 1e-3,
         squarem = TRUE, adaptive = FALSE, adaptive_threshold = 1e-6,
         want_eap = FALSE, reg = NULL, Y = NULL, group = NULL, pweights = NULL,
-        verbose = FALSE) {
-  rg <- list(slope_penalty = 0, slope_max = Inf, sigma_shrink = 0)
+        group_structure = c("full", "mean"), verbose = FALSE) {
+  group_structure <- match.arg(group_structure)
+  rg <- list(slope_penalty = 0, slope_max = Inf, sigma_shrink = 0, sigma_shrink_pooled = 0)
   if (!is.null(reg)) rg[names(reg)] <- reg
-  reg_active <- (rg$slope_penalty > 0) || is.finite(rg$slope_max) || (rg$sigma_shrink > 0)
+  reg_active <- (rg$slope_penalty > 0) || is.finite(rg$slope_max) ||
+                (rg$sigma_shrink > 0) || (rg$sigma_shrink_pooled > 0)
   storage.mode(resp) <- "integer"
   N <- nrow(resp); I <- ncol(resp); D <- max(dim_of)
   x <- nodes; Q <- length(x)
@@ -157,6 +159,9 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
   group0 <- if (is.null(group)) integer(N) else as.integer(as.factor(group)) - 1L
   G <- length(unique(group0))
   beta <- if (is.null(Y)) NULL else matrix(0, ncol(Y), D)
+  general <- (G > 1) || !is.null(Y)
+  Sigma_list <- replicate(G, diag(D), simplify = FALSE)
+  gmean <- matrix(0, G, D)
 
   a <- rep(1, I)
   b <- matrix(rep(if (maxK == 2) 0 else seq(-1, 1, length.out = maxK - 1), each = I),
@@ -164,15 +169,17 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
   Sigma <- diag(D)
 
   em_update <- function(par) {
-    z <- .unpack(par, I, maxK, D); a <- z$a; b <- z$b; Sigma <- z$Sigma
-    mu <- if (is.null(Y)) matrix(0, N, D) else Y %*% beta      # per-person mean
-    patt <- irtc_proto_build_patterns(mu, group0)
-    npat <- nrow(patt$mu)
-    gw0 <- .mvn_density(sweep(gridx, 2, patt$mu[1, ]), Sigma)
+    z <- .unpack(par, I, maxK, D); a <- z$a; b <- z$b; Sigma1 <- z$Sigma
+    if (!is.null(Y))     mu <- Y %*% beta
+    else if (G > 1)      mu <- gmean[group0 + 1L, , drop = FALSE]
+    else                 mu <- matrix(0, N, D)
+    patt <- irtc_proto_build_patterns(mu, group0); npat <- nrow(patt$mu)
+    Sig_of <- function(k) if (general) Sigma_list[[patt$group[k] + 1L]] else Sigma1
+    gw0 <- .mvn_density(sweep(gridx, 2, patt$mu[1, ]), Sig_of(1))
     keep <- if (adaptive) which(gw0 >= adaptive_threshold * max(gw0)) else seq_len(nrow(gridx))
     gc_use <- gridcoord[keep, , drop = FALSE]
     gw_mat <- vapply(seq_len(npat),
-                     function(k) .mvn_density(sweep(gridx, 2, patt$mu[k, ]), Sigma)[keep],
+                     function(k) .mvn_density(sweep(gridx, 2, patt$mu[k, ]), Sig_of(k))[keep],
                      numeric(length(keep)))
     gw_mat <- matrix(gw_mat, ncol = npat)
     probs <- numeric(I * maxK * Q)
@@ -180,7 +187,7 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
       Pj <- irtc_proto_item_probs(a[j], b[j, ], x, maxK)
       for (cc in 1:maxK) probs[((j - 1) * maxK + (cc - 1)) * Q + 1:Q] <- Pj[, cc]
     }
-    want <- if (is.null(Y)) 0L else 1L
+    want <- if (general) 1L else 0L
     E <- irtc_rcpp_proto_estep(resp, dimj0, probs, gc_use, gw_mat,
                                as.integer(patt$pattern), w, group0, as.integer(G), x,
                                as.integer(Q), as.integer(maxK), as.integer(n_threads), want)
@@ -190,27 +197,50 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
                                  slope_penalty = rg$slope_penalty, slope_max = rg$slope_max)
       a[j] <- m$a; b[j, ] <- m$bvec
     }
-    # pooled full second moment across groups (per-group Sigma in Task 4)
-    M2 <- matrix(0, D, D)
-    for (g in seq_len(G)) {
+    Mg_list <- lapply(seq_len(G), function(g) {
       Mg <- matrix(E$M2[((g - 1) * D * D + 1):(g * D * D)], D, D, byrow = TRUE)
-      Mg[lower.tri(Mg)] <- t(Mg)[lower.tri(Mg)]; M2 <- M2 + Mg
+      Mg[lower.tri(Mg)] <- t(Mg)[lower.tri(Mg)]; Mg
+    })
+    if (!general) {                                 # G==1, no Y: single Sigma in par
+      Sigma1 <- stats::cov2cor(.nearest_pd(Mg_list[[1]] / sum(E$wsum)))
+      if (rg$sigma_shrink > 0)
+        Sigma1 <- (1 - rg$sigma_shrink) * Sigma1 + rg$sigma_shrink * diag(D)
+      return(list(par = .pack(a, b, Sigma1), deviance = E$deviance))
     }
-    if (is.null(Y)) {
-      Sigma <- M2 / sum(E$wsum)
-    } else {                                        # latent regression: full-moment Sigma
-      beta_new <- irtc_proto_gls_beta(Y, E$eap, w)
-      beta <<- beta_new                             # EM state update
-      sumbeta <- crossprod(Y, w * E$eap)            # P x D
-      Sigma <- (M2 - crossprod(sumbeta, beta_new)) / sum(E$wsum)
+    # general path: per-group mean / regression beta, per-group Sigma (full moments).
+    # Identification: reference group (g=1) is anchored N(0, corr); others free.
+    if (!is.null(Y)) beta <<- irtc_proto_gls_beta(Y, E$eap, w)
+    else for (g in seq_len(G)) if (g > 1L) {
+      idx <- which(group0 == (g - 1L))
+      gmean[g, ] <<- colSums(w[idx] * E$eap[idx, , drop = FALSE]) / E$wsum[g]
     }
-    Sigma <- stats::cov2cor(.nearest_pd(Sigma))
-    if (rg$sigma_shrink > 0)
-      Sigma <- (1 - rg$sigma_shrink) * Sigma + rg$sigma_shrink * diag(D)
-    list(par = .pack(a, b, Sigma), deviance = E$deviance)
+    Slist <- lapply(seq_len(G), function(g) {
+      if (!is.null(Y)) {
+        idx <- which(group0 == (g - 1L))
+        sb <- crossprod(Y[idx, , drop = FALSE], w[idx] * E$eap[idx, , drop = FALSE])
+        (Mg_list[[g]] - crossprod(sb, beta)) / E$wsum[g]
+      } else {
+        Mg_list[[g]] / E$wsum[g] - outer(gmean[g, ], gmean[g, ])
+      }
+    })
+    if (group_structure == "mean") {                # shared Sigma across groups
+      Sp <- Reduce(`+`, Map(function(S, g) S * E$wsum[g], Slist, seq_len(G))) / sum(E$wsum)
+      Slist <- replicate(G, Sp, simplify = FALSE)
+    }
+    if (rg$sigma_shrink_pooled > 0) {               # Layer B: shrink toward pooled
+      Sp <- Reduce(`+`, Map(function(S, g) S * E$wsum[g], Slist, seq_len(G))) / sum(E$wsum)
+      s <- rg$sigma_shrink_pooled
+      Slist <- lapply(Slist, function(S) (1 - s) * S + s * Sp)
+    }
+    anchor <- !is.null(Y) || group_structure == "mean"   # cov2cor all if regression/shared
+    Sigma_list <<- lapply(seq_len(G), function(g) {
+      if (g == 1L || anchor) stats::cov2cor(.nearest_pd(Slist[[g]]))  # reference: unit var
+      else .nearest_pd(Slist[[g]])                                    # other groups: free var
+    })
+    list(par = .pack(a, b, Sigma_list[[1]]), deviance = E$deviance)
   }
 
-  use_sq <- squarem && is.null(Y)                  # beta is EM state -> plain EM if regression
+  use_sq <- squarem && !general                    # group means / beta are EM state -> plain EM
   par <- .pack(a, b, Sigma); dev_old <- Inf; it <- 0L
   for (iter in 1:maxiter) {
     it <- iter
@@ -224,10 +254,13 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
   eap <- NULL; EAP.rel <- NULL
   if (want_eap) {
     a <- z$a; b <- z$b; Sigma <- z$Sigma
-    mu <- if (is.null(Y)) matrix(0, N, D) else Y %*% beta
+    if (!is.null(Y))     mu <- Y %*% beta
+    else if (G > 1)      mu <- gmean[group0 + 1L, , drop = FALSE]
+    else                 mu <- matrix(0, N, D)
     patt <- irtc_proto_build_patterns(mu, group0); npat <- nrow(patt$mu)
+    Sig_of <- function(k) if (general) Sigma_list[[patt$group[k] + 1L]] else Sigma
     gw_mat <- vapply(seq_len(npat),
-                     function(k) .mvn_density(sweep(gridx, 2, patt$mu[k, ]), Sigma),
+                     function(k) .mvn_density(sweep(gridx, 2, patt$mu[k, ]), Sig_of(k)),
                      numeric(nrow(gridx)))
     gw_mat <- matrix(gw_mat, ncol = npat)
     probs <- numeric(I * maxK * Q)
@@ -242,8 +275,10 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
     eap <- Ef$eap
     EAP.rel <- pmin(pmax(apply(eap, 2, stats::var) / diag(Sigma), 1e-3), 0.999)
   }
-  list(a = z$a, b = z$b, Sigma = z$Sigma, deviance = dev, iter = it,
-       eap = eap, EAP.rel = EAP.rel, beta = beta, n_eff = n_eff,
+  Sigma_out <- if (general) Sigma_list else z$Sigma
+  list(a = z$a, b = z$b, Sigma = Sigma_out, deviance = dev, iter = it,
+       eap = eap, EAP.rel = EAP.rel, beta = beta, gmean = gmean, n_eff = n_eff,
+       G = G, group_structure = group_structure,
        regularization = list(active = reg_active, slope_penalty = rg$slope_penalty,
                              slope_max = rg$slope_max, sigma_shrink = rg$sigma_shrink))
 }
