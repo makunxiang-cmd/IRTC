@@ -139,6 +139,7 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
         nodes = seq(-5, 5, length.out = Q),
         n_threads = parallel::detectCores(), maxiter = 50L, conv = 1e-3,
         squarem = TRUE, adaptive = FALSE, adaptive_threshold = 1e-6,
+        fast = FALSE, mass_budget = 1e-3, burnin = 3L,
         want_eap = FALSE, reg = NULL, Y = NULL, group = NULL, pweights = NULL,
         group_structure = c("full", "mean"), verbose = FALSE) {
   group_structure <- match.arg(group_structure)
@@ -167,6 +168,8 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
   b <- matrix(rep(if (maxK == 2) 0 else seq(-1, 1, length.out = maxK - 1), each = I),
               I, maxK - 1)
   Sigma <- diag(D)
+  it_em <- 0L; postocc <- NULL                         # SP5.3 calibrated-pruning state
+  nodes_full <- nrow(gridcoord); nodes_kept <- nodes_full; keep_final <- seq_len(nodes_full)
 
   em_update <- function(par) {
     z <- .unpack(par, I, maxK, D); a <- z$a; b <- z$b; Sigma1 <- z$Sigma
@@ -175,18 +178,32 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
     else                 mu <- matrix(0, N, D)
     patt <- irtc_proto_build_patterns(mu, group0); npat <- nrow(patt$mu)
     Sig_of <- function(k) if (general) Sigma_list[[patt$group[k] + 1L]] else Sigma1
-    gw0 <- .mvn_density(sweep(gridx, 2, patt$mu[1, ]), Sig_of(1))
-    keep <- if (adaptive) which(gw0 >= adaptive_threshold * max(gw0)) else seq_len(nrow(gridx))
-    gc_use <- gridcoord[keep, , drop = FALSE]
-    gw_mat <- vapply(seq_len(npat),
-                     function(k) .mvn_density(sweep(gridx, 2, patt$mu[k, ]), Sig_of(k))[keep],
-                     numeric(length(keep)))
-    gw_mat <- matrix(gw_mat, ncol = npat)
     probs <- numeric(I * maxK * Q)
     for (j in 1:I) {
       Pj <- irtc_proto_item_probs(a[j], b[j, ], x, maxK)
       for (cc in 1:maxK) probs[((j - 1) * maxK + (cc - 1)) * Q + 1:Q] <- Pj[, cc]
     }
+    gw_full <- vapply(seq_len(npat),
+                      function(k) .mvn_density(sweep(gridx, 2, patt$mu[k, ]), Sig_of(k)),
+                      numeric(nrow(gridx)))
+    gw_full <- matrix(gw_full, ncol = npat)
+    if (fast && it_em > burnin) {                      # calibrated mass-budget pruning
+      if (is.null(postocc)) {                          # establish posterior occupancy once
+        Eo <- irtc_rcpp_proto_estep(resp, dimj0, probs, gridcoord, gw_full,
+                as.integer(patt$pattern), w, group0, as.integer(G), x,
+                as.integer(Q), as.integer(maxK), as.integer(n_threads), 0L, 1L)
+        postocc <<- Eo$nodeocc
+      }
+      pc <- tabulate(patt$pattern + 1L, npat)
+      keep <- irtc_calibrate_keep(gw_full, pc, postocc, mass_budget)
+    } else if (adaptive && !fast) {                    # legacy threshold pruning
+      keep <- which(gw_full[, 1] >= adaptive_threshold * max(gw_full[, 1]))
+    } else {
+      keep <- seq_len(nrow(gridcoord))
+    }
+    nodes_kept <<- length(keep); keep_final <<- keep
+    gc_use <- gridcoord[keep, , drop = FALSE]
+    gw_mat <- gw_full[keep, , drop = FALSE]
     want <- if (general) 1L else 0L
     E <- irtc_rcpp_proto_estep(resp, dimj0, probs, gc_use, gw_mat,
                                as.integer(patt$pattern), w, group0, as.integer(G), x,
@@ -243,7 +260,7 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
   use_sq <- squarem && !general                    # group means / beta are EM state -> plain EM
   par <- .pack(a, b, Sigma); dev_old <- Inf; it <- 0L
   for (iter in 1:maxiter) {
-    it <- iter
+    it <- iter; it_em <- iter                        # SP5.3: drives burn-in vs prune
     res <- if (use_sq) .squarem_step(par, em_update) else em_update(par)
     par <- res$par; dev <- res$deviance
     if (verbose) cat(sprintf("iter %d  dev=%.3f\n", iter, dev))
@@ -279,6 +296,8 @@ irtc_mml_fast_proto <- function(resp, dim_of, maxK = 2L, Q = 21L,
   list(a = z$a, b = z$b, Sigma = Sigma_out, deviance = dev, iter = it,
        eap = eap, EAP.rel = EAP.rel, beta = beta, gmean = gmean, n_eff = n_eff,
        G = G, group_structure = group_structure,
+       nodes_full = nodes_full, nodes_kept = nodes_kept, keep = keep_final,
+       mass_budget = mass_budget, fast = fast,
        regularization = list(active = reg_active, slope_penalty = rg$slope_penalty,
                              slope_max = rg$slope_max, sigma_shrink = rg$sigma_shrink))
 }
