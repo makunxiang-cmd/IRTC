@@ -81,11 +81,14 @@ irtc_proto_mstep_item <- function(a, bvec, nik, x, maxK, maxit = 25L,
       lambda <- lambda * 10; if (lambda > 1e8) break
     }
   }
+  if (!all(is.finite(par))) par <- c(a, bvec)        # Layer A: revert if degenerate
+  par[-1] <- pmax(pmin(par[-1], 20), -20)            # bound thresholds (keep probs finite)
   list(a = min(par[1], slope_max), bvec = sort(par[-1]))
 }
 
 # nearest positive-definite (Layer A): clip eigenvalues to a small floor.
 .nearest_pd <- function(S, eps = 1e-6) {
+  if (any(!is.finite(S))) return(diag(nrow(S)))    # degenerate -> identity prior
   S <- (S + t(S)) / 2
   e <- eigen(S, symmetric = TRUE)
   e$vectors %*% diag(pmax(e$values, eps), nrow(S)) %*% t(e$vectors)
